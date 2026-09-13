@@ -1,6 +1,6 @@
 # PalettePort release TODO
 
-Last updated: 2026-09-12
+Last updated: 2026-09-13
 
 This file is the active release backlog. `AUDIT.md`, `PERFORMANCE_AUDIT.md`,
 `TESTING.md`, and `COMPETITOR_RESEARCH.md` contain the evidence behind it.
@@ -34,25 +34,27 @@ Update this file when work lands; do not add duplicate speculative plans here.
 
 ### Test baseline
 
-- 457 active tests pass.
+- 506 active tests pass.
 - 42 TODO tests remain: 4 real future gradient cases and 38 stale cases for
   shipped behavior.
-- Coverage: 87.01% statements, 80.59% branches, 85.21% functions, 87.93% lines.
+- Coverage: 87.31% statements, 81.23% branches, 85.85% functions, 88.17% lines.
 - Storage is 96.42% covered by line; image export is 99.18%; image extraction is
   100% covered by line.
 - Build passes. Lint passes with the accepted `CircleWipeOverlay.tsx` warning.
 
 ### Performance baseline
 
-Measured in Helium 0.15.5.1 / Chromium 151 against the live GitHub Pages build.
+The constrained-device figures were measured in Helium 0.15.5.1 / Chromium 151
+against the live GitHub Pages build. The bundle and DOM figures include the
+2026-09-12 optional-surface split measured from a local production build.
 
-| Measurement | Current | Release target |
+| Measurement | Latest recorded | Release target |
 | --- | ---: | ---: |
-| Initial JavaScript | 386–389 KB gzip | <= 175 KB gzip |
-| Complete initial transfer | about 481 KB | <= 275 KB |
-| JavaScript unused after startup | 52.2% | track; reduce through real splits |
-| Initial DOM | 1,246 elements | < 700 elements |
-| Closed docs subtree | 514 elements | 0 while closed |
+| Initial JavaScript | 256.41 KB gzip | <= 175 KB gzip |
+| Complete initial transfer | about 347 KB | <= 275 KB |
+| JavaScript unused after startup | 52.2% before A-12; remeasure | track; reduce through real splits |
+| Initial DOM | 731 elements | < 700 elements |
+| Closed docs subtree | 0 elements | 0 while closed |
 | Slow-4G + 4x CPU LCP | 2.55 s | < 2.5 s |
 | Slow-4G + 4x CPU CLS | 0.10–0.19 | < 0.05 |
 | Slow-4G + 4x CPU blocking | 86–96 ms | < 200 ms |
@@ -66,21 +68,21 @@ CLS and no long tasks. The constraint is the app startup path, not the base CSS.
 
 ### Other audit findings
 
-- The runtime bundle is one 1.323 MB minified chunk. Recharts, closed dialogs,
-  documentation, and the full color-name database are loaded at startup.
+- Documentation and palette preview now load in separate async chunks; Recharts,
+  D3, and the closed documentation tree no longer load at startup. The initial
+  chunk is still 256.41 KB gzip and the full color-name database remains eager.
 - Share-link colors are applied after the empty first render and cause a layout
   spring. Font swaps also move the keyboard-hints region.
-- Roughly 100 motion/transition sites ignore `prefers-reduced-motion`.
+- Framer Motion, CSS transitions, theme changes, CVD fades, panels, dialogs, and
+  documentation now follow `prefers-reduced-motion`.
 - Image extraction still blocks the main thread; worker migration remains B-05.
-- There is no service worker. “works offline” is currently a false claim.
-- `ExportDialog.tsx` contains a placeholder GitHub issue URL.
+- There is no service worker. Public copy no longer promises offline startup.
 - The 2026-09-12 dependency triage cleared all production and development audit
   findings without a direct-dependency major-version upgrade.
-- The share-link documentation uses commas, while the encoder uses hyphens.
 - Competitor copy contains stale or overbroad claims. The dated evidence and safe
   replacements are in `COMPETITOR_RESEARCH.md`.
-- The production URL is `https://paletteport.app/`; DNS and GitHub Pages custom
-  domain activation remain before the address is live.
+- The production URL, DNS, GitHub Pages custom domain, and HTTPS redirect are live
+  at `https://paletteport.app/`.
 - Mobile layout and mobile UI are explicitly outside the desktop release scope.
 
 ## Release model
@@ -94,8 +96,9 @@ Externally accessible and useful, but explicitly under test. Features or stored
 data formats may change. Known limitations are documented. Alpha must not ship
 known P0 correctness, security, legal, accessibility, or false-claim defects.
 
-Recommended next release: a desktop-only public alpha after all `A-*` tasks pass.
-Offline support may remain absent in alpha only if every offline claim is removed.
+The deployed release identifies itself as a desktop-only public alpha. Formal
+alpha closeout requires all `A-*` tasks to pass. Offline support may remain
+absent in alpha only if every offline claim is removed.
 
 ### Public beta
 
@@ -142,7 +145,7 @@ release issue remains.
     immediate so typed color previews do not lag.
   - Added regression coverage for palette and preset identity preservation and
     verified the rendered transitions in isolated Chromium.
-- [x] **A-03 P0 — add release identity and license.**
+- [x] **A-03 P0 — add release identity and license. ✅**
   - Add the actual MIT `LICENSE` file.
   - Choose a SemVer prerelease and align `package.json`, docs, and changelog.
   - Release identity is `0.22.0-alpha.1`; Vite injects the package version into
@@ -174,10 +177,12 @@ release issue remains.
     lock values.
   - Documentation, shortcut, export, dialog, and preview-control labels follow
     the lowercase convention; code output and preview artwork keep intentional case.
-- [ ] **A-07 P0 — replace the stale competitor matrix.**
-  - Use the conservative comparison in `COMPETITOR_RESEARCH.md`.
-  - Include source URLs and the research date with quota or price facts.
-  - Render unknown as unknown, not as feature absence.
+- [ ] **A-07 P0 — remove stale competitor claims from the alpha surface.**
+  - Remove the existing comparison table rather than choosing replacement
+    positioning during alpha closeout.
+  - Replace the landing metadata's “unlimited” and “no limits” language and the
+    hero's “zero compromises” claim with narrow, observed product claims.
+  - The replacement matrix, sources, and marketing-copy direction move to B-11.
 - [x] **A-08 P1 — refresh the About page. ✅**
   - Rework the content and visual hierarchy around what PalettePort does, who it
     is for, the desktop-only alpha scope, browser-local storage, and project
@@ -228,15 +233,24 @@ release issue remains.
   - Add a regression test for the fallback path.
   - Added a root-level class error boundary with retry and reload actions, a local-data safety note, and a development-only `?test-error-boundary=1` trigger for manual review.
   - Added regression coverage for fallback rendering, retry data preservation, and delegated reload behavior.
-- [ ] **A-11 P0 — respect reduced-motion preferences.**
+- [x] **A-11 P0 — respect reduced-motion preferences. ✅**
   - Configure Framer Motion to respect the user preference.
   - Add CSS reduction for nonessential transitions and animations.
   - Test add, delete, reroll, view changes, docs, and dialogs with reduction enabled.
-- [ ] **A-12 P0 — remove the worst startup-only work.**
+  - Added `MotionConfig reducedMotion="user"`, a shared preference hook, CSS
+    reduction utilities, and immediate reduced-motion paths across palette,
+    theme, CVD, panel, overlay, and dialog interactions.
+  - Added hook regressions and completed manual QA for core actions,
+    documentation, dialogs, theme changes, and reduced-motion state changes.
+- [x] **A-12 P0 — remove the worst startup-only work. ✅**
   - Dynamically import and conditionally mount `DocsOverlay`.
   - Dynamically import `PalettePreviewOverlay` so Recharts/D3 leave the initial chunk.
   - Keep the closed documentation subtree out of the DOM.
   - Record before/after gzip size, initial transfer, and DOM count.
+  - Lazy imports and conditional mounts reduced initial JavaScript from 386.40 KB
+    to 252.49 KB gzip and estimated initial transfer from 474.4 KB to 341.3 KB.
+  - The populated DOM fell from 1,266 to 731 elements and the closed documentation
+    subtree from 535 elements to zero; modal semantics and focus restoration remain intact.
 - [x] **A-13 P0 — cover and fix image-extraction correctness. ✅**
   - Extract quantization into a directly testable module.
   - Activate the stale extraction tests, including transparency and determinism.
@@ -259,6 +273,10 @@ release issue remains.
   - Live Pages assets and links return successfully; no unexpected third-party
     runtime requests appear.
   - Publish known alpha constraints: desktop only and no offline boot.
+  - 2026-09-13 automated candidate checks pass: build, lint with only the accepted
+    warning, 506 active tests, and coverage at 87.31% statements / 88.17% lines.
+  - Remaining work is the coordinated pointer, keyboard, accessibility,
+    reduced-motion, production-link, and network-request smoke pass.
 
 ## Public beta gate
 
@@ -293,7 +311,7 @@ release issue remains.
   - Require LCP < 2.5 s, CLS < 0.05, and blocking time < 200 ms.
   - Run cold/warm offline checks in the same gate.
 - [ ] **B-07 P1 — retire shipped-feature test debt.**
-  - Replace the remaining 50 stale TODOs for collections, visualization, and
+  - Replace the remaining 38 stale TODOs for collections, visualization, and
     session history with direct tests.
   - Leave only four explicitly future gradient tests.
   - Raise critical helper/hook coverage to >= 85% lines; keep `useHistory` >= 90%.
@@ -308,12 +326,22 @@ release issue remains.
 - [ ] **B-10 P1 — burn down alpha feedback.**
   - Classify issues by correctness, accessibility, data loss, performance, and UX.
   - Resolve all P0/P1 items or document an explicit deferral before beta.
+- [ ] **B-11 P1 — redesign landing positioning and the competitor comparison.**
+  - Decide the marketing-copy direction after alpha feedback clarifies the
+    product's strongest positioning.
+  - Rebuild any comparison from the conservative evidence in
+    `COMPETITOR_RESEARCH.md`, with source URLs and research dates for price or quota facts.
+  - Render unknown as unknown, not as feature absence, and re-verify external
+    facts before each public release.
 
 ## v1 gate
 
-- [ ] **V-01 P0 — stabilize the production address.**
+- [x] **V-01 P0 — stabilize the production address. ✅**
   - Complete DNS/base-path/canonical work for the selected URL.
   - Verify direct app, landing, share, and offline navigation URLs.
+  - `paletteport.app`, `www` redirection, root deployment, canonical metadata,
+    direct app/share navigation, and the optional landing path are live and verified.
+  - Offline navigation remains owned by B-04 and does not reopen the address decision.
 - [ ] **V-02 P0 — finalize release metadata.**
   - Remove prerelease suffix; align package, changelog, Help/About, and tags.
   - Publish release notes with supported browsers and known non-goals.
@@ -346,12 +374,8 @@ promoted into a release gate.
 - Keyboard color reordering after a deliberate focus model is defined.
 - Community accounts, backend, payments, moderation, and enterprise features.
 - Select a support or donation platform before adding donation controls or copy.
-- Landing-page redesign or analytics.
-  - The current static page remains available at `/landing/`, but is not part of
-    the first-visit flow and must be redesigned before it is reconsidered there.
-  - Move competitive positioning to the landing page rather than About; rebuild
-    its comparison from dated, sourced claims in `COMPETITOR_RESEARCH.md`.
-  - Keep it outside the app bundle; it remains the fastest measured surface.
+- Landing-page analytics.
+- Keep the landing page outside the app bundle; it remains the fastest measured surface.
 
 ## Release checklist template
 

@@ -513,13 +513,13 @@ The h=360 bug is the canonical example: `hslToHex({ h: 360, s: 100, l: 50 })` an
 
 Coverage counts every file under `src/helpers`, `src/hooks`, and `src/lib`, including files with no tests. Components remain outside the global percentage because this project's default is browser verification for UI, with focused component regression tests used only when DOM behavior is the contract.
 
-As of 2026-09-12:
+As of 2026-09-13:
 
-- 427 active tests pass; 4 deferred future tests and 38 stale TODO cases remain.
-- Statements: 82.72%.
-- Branches: 76.76%.
-- Functions: 78.82%.
-- Lines: 83.51%.
+- 506 active tests pass; 4 deferred future tests and 38 stale TODO cases remain.
+- Statements: 87.31%.
+- Branches: 81.23%.
+- Functions: 85.85%.
+- Lines: 88.17%.
 - `storage.ts`: 96.42% lines.
 - `imageExport.ts`: 99.18% lines.
 - `extractFromImage.ts`: 100% lines.
@@ -542,9 +542,9 @@ Prefer observable state, serialized output, focus, storage, or rendered behavior
 
 Work in risk order:
 
-1. `useColorEditing`, `usePresetControl`, `useSwapMode`, `useUIPanels`, and `useViewNavigation`: currently 0% and small enough to cover directly.
-2. `usePaletteColors`: cover locks, full palettes, expired history, URL loading, relationship rerolls, and row-split ID replacement.
-3. `gradientGenerator.ts`: cover SVG encoding, invalid dimensions, and Tailwind fallbacks.
+1. `useColorEditing`, `useSwapMode`, and `useViewNavigation`: currently 0% and small enough to cover directly.
+2. `usePresetControl`: raise its 73.07% line coverage around selection and clear paths.
+3. `gradientGenerator.ts`: raise its 63.46% line coverage around SVG encoding, invalid dimensions, and Tailwind fallbacks.
 4. Replace stale `future` files for shipped collections, visualization, and session-history behavior with real tests. Keep only genuinely unimplemented gradient types as `it.todo`.
 5. Add a small Playwright suite for critical browser workflows after the unit and hook contracts are stable.
 
