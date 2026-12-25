@@ -52,7 +52,6 @@ src/
 │   ├── ThemeToggle.tsx
 │   ├── PaletteItem.tsx
 │   ├── AddColor.tsx
-│   ├── Hero.tsx
 │   ├── AnimatedPaletteItem.tsx
 │   ├── AnimatedPaletteContainer.tsx
 │   ├── GlobalColorRelationshipSelector.tsx
