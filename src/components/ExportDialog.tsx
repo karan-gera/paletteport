@@ -85,7 +85,7 @@ export default function ExportDialog({ colors, onCancel, onCopied, initialView =
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className={view.type === 'image' || view.type === 'imageConfirmation' ? 'sm:max-w-xl' : 'sm:max-w-lg'}>
+      <DialogContent className={`max-h-[calc(100dvh-2rem)] overflow-y-auto ${view.type === 'image' || view.type === 'imageConfirmation' ? 'sm:max-w-xl' : 'sm:max-w-lg'}`}>
         <DialogDescription className="sr-only">
           {dialogDescription}
         </DialogDescription>

@@ -156,7 +156,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                 animate={{ opacity: 1, scale: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }}
                 transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
-                className="flex items-center gap-1.5"
+                className="grid grid-cols-2 items-center gap-1.5 min-[944px]:flex"
               >
               <Button data-tip="edit" variant="ghost" size="icon-sm" onClick={onEditStart} aria-label={`edit color ${color}`} data-palette-control="edit">
                 <Pencil className="size-4" />
