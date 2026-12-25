@@ -17,3 +17,7 @@ Tested the desktop workspace in isolated Chromium using a temporary Playwright c
 ## Limits
 
 Accessibility tree inspection, focus checks and live-region DOM updates cannot establish spoken output, announcement timing or virtual-cursor navigation. No isolated screen reader was available. VoiceOver, NVDA and other real assistive technology remain unverified. This is a sampled audit, not a conformance certification. The coordinator owns combined timing checks and shared documentation.
+
+## Review regression
+
+After submitting three hex digits, moving a slider produced six valid digits while the alert and invalid state persisted. The focused regression failed before the fix and passed afterward. It checks that both a slider change and a simulated successful EyeDropper result clear the alert and invalid state directly, without typing a correction. The isolated rerun used the available Chromium headless shell 1259. No system sampling session was opened.

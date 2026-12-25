@@ -1,5 +1,5 @@
 import { lazySurface } from '@/components/lazySurface'
-import { useSyncExternalStore, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useSyncExternalStore, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Blend, Check, Pencil, Pipette, RefreshCw, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -65,8 +65,12 @@ type PaletteItemProps = {
 export default function PaletteItem({ color, isLocked, isEditing, onEditStart, onEditSave, onEditCancel, onReroll, onDelete, onToggleLock, onViewVariations, swapMode, isSwapSelected, onSwapClick }: PaletteItemProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const [isHovered, setIsHovered] = useState(false)
-  const [editValue, setEditValue] = useState('')
+  const [editValue, setDraft] = useState('')
   const [editInvalid, setEditInvalid] = useState(false)
+  const setEditValue = useCallback((value: string) => {
+    setDraft(value)
+    setEditInvalid(false)
+  }, [])
   const [showColorPicker, setShowColorPicker] = useState(false)
   const editButtonRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -82,17 +86,15 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
     setShowColorPicker(false)
     if (isEditing) {
       setEditValue(color.replace('#', ''))
-      setEditInvalid(false)
       requestAnimationFrame(() => {
         inputRef.current?.focus()
         inputRef.current?.select()
       })
     }
-  }, [isEditing, color])
+  }, [isEditing, color, setEditValue])
 
   const handleEditChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6)
-    setEditInvalid(false)
     setEditValue(v)
   }
 

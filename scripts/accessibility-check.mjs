@@ -23,6 +23,12 @@ try {
     }
     assert.fail('unreachable ' + locator)
   }
+  // Exercise the native picker result path without opening an OS sampling session.
+  await page.addInitScript(() => {
+    window.EyeDropper = class {
+      async open() { return { sRGBHex: '#123456' } }
+    }
+  })
   await page.goto(process.argv[2] ?? 'http://localhost:5173/')
   await tabTo(button('start exploring'))
   await key('Enter')
@@ -73,10 +79,20 @@ try {
   const hex = page.getByRole('textbox', { name: /hex value/ })
   await hex.waitFor()
   await focused('input')
-  await page.keyboard.type('abc')
-  await key('Enter')
-  await page.getByRole('alert').getByText('enter six hex digits').waitFor()
-  await page.keyboard.type('def')
+  const alert = page.getByRole('alert').filter({ hasText: 'enter six hex digits' })
+  const submitIncompleteHex = async () => {
+    await hex.selectText()
+    await page.keyboard.type('abc')
+    await key('Enter')
+    await alert.waitFor()
+    assert.equal(await hex.getAttribute('aria-invalid'), 'true')
+  }
+  const assertCorrected = async () => {
+    assert.match(await hex.inputValue(), /^[a-f0-9]{6}$/i)
+    assert.equal(await hex.getAttribute('aria-invalid'), 'false')
+    assert.equal(await alert.count(), 0)
+  }
+  await submitIncompleteHex()
   await button('open color picker').waitFor()
   await key('Shift+Tab')
   await focused('[aria-label="open color picker"]')
@@ -89,8 +105,19 @@ try {
   assert.deepEqual((await tree()).filter(node => node.role.value === 'slider').map(node => node.name.value),
     ['hue', 'saturation', 'lightness'])
   await key('ArrowRight')
+  await assertCorrected()
   await key('Escape')
   await focused('[aria-label="open color picker"]')
+  await key('Tab')
+  await focused('input')
+  await submitIncompleteHex()
+  await key('Shift+Tab')
+  await key('Shift+Tab')
+  await focused('[aria-label="pick color from screen"]')
+  await key('Enter')
+  await page.waitForFunction(() => document.querySelector('input[aria-label^="hex value"]').value === '123456')
+  await assertCorrected()
+  await key('Tab')
   await key('Tab')
   await focused('input')
   await key('Tab')
