@@ -3,43 +3,47 @@ import { motion } from 'framer-motion'
 import { Upload, ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { quantizeImagePixels, sampleImagePixels } from '@/helpers/extractFromImage'
+
 
 type ExtractViewProps = {
   onAddColors: (colors: string[]) => void
 }
 
-function extractColorsFromImage(src: string, k = 10): Promise<string[]> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => {
-      const MAX = 150
-      const scale = Math.min(1, MAX / Math.max(img.width, img.height))
-      const w = Math.max(1, Math.round(img.width * scale))
-      const h = Math.max(1, Math.round(img.height * scale))
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
-      if (!ctx) { resolve([]); return }
-      ctx.drawImage(img, 0, 0, w, h)
-      const data = ctx.getImageData(0, 0, w, h).data
-      resolve(quantizeImagePixels(sampleImagePixels(data), k))
-    }
-    img.onerror = () => reject(new Error('could not load image'))
-    img.src = src
-  })
+async function extractColorsFromImage(src: string, signal: AbortSignal): Promise<string[]> {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  signal.throwIfAborted()
+  const scale = Math.min(1, 150 / Math.max(img.width, img.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.width * scale))
+  canvas.height = Math.max(1, Math.round(img.height * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas unavailable')
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+  const worker = new Worker(new URL('./extraction.worker.ts', import.meta.url), { type: 'module' })
+  let abort: () => void = () => {}
+  try {
+    return await new Promise<string[]>((resolve, reject) => {
+      abort = () => reject(signal.reason)
+      signal.addEventListener('abort', abort)
+      worker.onmessage = event => resolve(event.data)
+      worker.onerror = worker.onmessageerror = () => reject(new Error('extraction failed'))
+      worker.postMessage(pixels, [pixels.buffer])
+    })
+  } finally {
+    signal.removeEventListener('abort', abort)
+    worker.terminate()
+  }
 }
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
 export default function ExtractView({ onAddColors }: ExtractViewProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [imageSrc, setImageSrc] = useState<string | null>(null)
+  const extraction = useRef<AbortController | null>(null)
   const objectUrlRef = useRef<string | null>(null)
   const [extracted, setExtracted] = useState<string[]>([])
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -48,6 +52,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
 
   useEffect(() => {
     return () => {
+      extraction.current?.abort()
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
     }
   }, [])
@@ -62,11 +67,17 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
     setSelected(new Set())
     setIsExtracting(true)
     setExtractError(null)
-    extractColorsFromImage(url, 10).then(colors => {
+    extraction.current?.abort()
+    const controller = new AbortController()
+    extraction.current = controller
+    extractColorsFromImage(url, controller.signal).then(colors => {
+      if (controller.signal.aborted) return
+      if (!colors.length) throw new Error('no visible colors')
       setExtracted(colors)
       setSelected(new Set(colors.map((_, i) => i)))
       setIsExtracting(false)
     }).catch(() => {
+      if (controller.signal.aborted) return
       setExtractError('could not load image — try a different file')
       setIsExtracting(false)
     })
@@ -81,6 +92,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
 
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (file) loadFile(file)
   }, [loadFile])
 
@@ -172,13 +184,17 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          extracting colors…
+          <span role="status">extracting colors…</span>
+          <Button variant="ghost" onClick={() => {
+            extraction.current?.abort()
+            setIsExtracting(false)
+          }}>cancel</Button>
         </motion.p>
       )}
 
       {/* Error */}
       {extractError && (
-        <motion.p
+        <motion.p role="alert"
           className="font-mono text-xs text-destructive lowercase"
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
