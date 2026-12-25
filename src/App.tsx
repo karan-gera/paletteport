@@ -340,7 +340,7 @@ function App() {
               browser storage failed. some changes may only last this session. export your palette before closing.
             </p>
           )}
-          <Header cvdRef={cycleCVDRef} onToggleDocs={handleToggleDocs} />
+          <Header showControls={!isWelcomeOpen} cvdRef={cycleCVDRef} onToggleDocs={handleToggleDocs} />
           <AnimatePresence initial={false}>
             {activeView === 'palette' && (
               <motion.div
@@ -351,28 +351,31 @@ function App() {
                 className="w-full flex justify-center"
                 style={{ overflow: 'hidden' }}
               >
-                <Controls
-                  onOpen={openOpenDialog}
-                  onSave={openSaveDialog}
-                  onShare={handleShare}
-                  onExport={handleExport}
-                  onPresetSelect={handlePresetSelect}
-                  onPresetReroll={rerollPreset}
-                  activePresetId={activePresetId}
-                  onUndo={undo}
-                  onRedo={redo}
-                  canUndo={canUndo}
-                  canRedo={canRedo}
-                  canShare={(current ?? []).length > 0}
-                  canExport={(current ?? []).length > 0}
-                  onPickColor={handlePickColor}
-                  canPickColor={(current ?? []).length < MAX_COLORS}
-                  onToggleSwapMode={toggleSwapMode}
-                  swapMode={swapMode}
-                  canSwap={(current ?? []).length >= 2}
-                  onPreview={() => setShowPreviewOverlay(v => !v)}
-                  canPreview={(current ?? []).length > 0}
-                />
+                {/* Reserve the two toolbar rows while the modal blocks interaction. */}
+                {isWelcomeOpen ? <div aria-hidden="true" className="h-18" /> : (
+                  <Controls
+                    onOpen={openOpenDialog}
+                    onSave={openSaveDialog}
+                    onShare={handleShare}
+                    onExport={handleExport}
+                    onPresetSelect={handlePresetSelect}
+                    onPresetReroll={rerollPreset}
+                    activePresetId={activePresetId}
+                    onUndo={undo}
+                    onRedo={redo}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    canShare={(current ?? []).length > 0}
+                    canExport={(current ?? []).length > 0}
+                    onPickColor={handlePickColor}
+                    canPickColor={(current ?? []).length < MAX_COLORS}
+                    onToggleSwapMode={toggleSwapMode}
+                    swapMode={swapMode}
+                    canSwap={(current ?? []).length >= 2}
+                    onPreview={() => setShowPreviewOverlay(v => !v)}
+                    canPreview={(current ?? []).length > 0}
+                  />
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -447,47 +450,51 @@ function App() {
                     </div>
                   </motion.div>
 
-                  <GlobalColorRelationshipSelector
-                    currentRelationship={globalRelationship}
-                    onRelationshipChange={handleRelationshipChange}
-                    onGlobalReroll={rerollAll}
-                  />
+                  {!isWelcomeOpen && (
+                    <>
+                      <GlobalColorRelationshipSelector
+                        currentRelationship={globalRelationship}
+                        onRelationshipChange={handleRelationshipChange}
+                        onGlobalReroll={rerollAll}
+                      />
 
-                  <motion.div
-                    layout={!prefersReducedMotion}
-                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    className="w-full"
-                  >
-                    {!!current?.length && (
-                        <HarmonyScore
-                          colors={current ?? []}
-                          expanded={showHarmony}
-                          onToggle={() => setShowHarmony(v => !v)}
+                      <motion.div
+                        layout={!prefersReducedMotion}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                        className="w-full"
+                      >
+                        {!!current?.length && (
+                            <HarmonyScore
+                              colors={current ?? []}
+                              expanded={showHarmony}
+                              onToggle={() => setShowHarmony(v => !v)}
+                            />
+                        )}
+                      </motion.div>
+
+                      <motion.div
+                        layout={!prefersReducedMotion}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                        ref={contrastRef}
+                      >
+                        <ContrastChecker ref={cycleContrastTabRef} colors={current ?? []} expanded={showContrast} onToggle={toggleContrast} />
+                      </motion.div>
+
+                      <motion.div
+                        layout={!prefersReducedMotion}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                        className="w-full max-w-4xl"
+                      >
+                        <PaletteHistory
+                          history={history}
+                          currentIndex={historyIndex}
+                          expanded={showHistory}
+                          onToggle={() => setShowHistory(v => !v)}
+                          onRestore={jumpTo}
                         />
-                    )}
-                  </motion.div>
-
-                  <motion.div
-                    layout={!prefersReducedMotion}
-                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    ref={contrastRef}
-                  >
-                    <ContrastChecker ref={cycleContrastTabRef} colors={current ?? []} expanded={showContrast} onToggle={toggleContrast} />
-                  </motion.div>
-
-                  <motion.div
-                    layout={!prefersReducedMotion}
-                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    className="w-full max-w-4xl"
-                  >
-                    <PaletteHistory
-                      history={history}
-                      currentIndex={historyIndex}
-                      expanded={showHistory}
-                      onToggle={() => setShowHistory(v => !v)}
-                      onRestore={jumpTo}
-                    />
-                  </motion.div>
+                      </motion.div>
+                    </>
+                  )}
                 </LayoutGroup>
               </motion.div>
             ) : activeView === 'gradient' ? (

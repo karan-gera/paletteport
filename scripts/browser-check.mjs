@@ -12,8 +12,11 @@ const profile = await mkdtemp(join(tmpdir(), 'paletteport-'))
 const browser = await chromium.launch()
 const waitForApp = page => page.locator('#cvd-wrapper').waitFor({ timeout: 12000 })
 
-async function performanceSample(query) {
+async function performanceSample(query, returning) {
   const page = await browser.newPage({ serviceWorkers: 'block' })
+  if (returning) {
+    await page.addInitScript(() => localStorage.setItem('color-palette:first-visit-welcome', '1'))
+  }
   const session = await page.context().newCDPSession(page)
   await session.send('Network.enable')
   await session.send('Network.emulateNetworkConditions', {
@@ -35,6 +38,7 @@ async function performanceSample(query) {
   await page.goto(base + query)
   await waitForApp(page)
   if (query) assert.equal(await page.locator("[data-palette-color-id]").count(), 5)
+  if (returning) await page.getByLabel('choose preset').waitFor()
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(800)
   const metrics = await page.evaluate(() => ({
@@ -52,6 +56,29 @@ async function performanceSample(query) {
   await page.close()
   console.log(sample)
   return sample
+}
+
+async function welcomeStartup() {
+  const page = await browser.newPage({ serviceWorkers: 'block' })
+  await page.goto(base + '?colors=123456-abcdef&locked=1-0')
+  const start = page.getByRole('button', { name: 'start exploring' })
+  await start.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  assert.ok(await start.evaluate(el => el === document.activeElement))
+  const toolbar = page.getByLabel('choose preset')
+  assert.equal(await toolbar.count(), 0)
+  const palette = page.locator('#palette-container')
+  const before = await palette.boundingBox()
+  await page.keyboard.press('Enter')
+  await toolbar.waitFor()
+  await page.getByLabel('unlock color #123456').waitFor()
+  assert.equal((await palette.boundingBox()).y, before.y)
+  await page.keyboard.press('a')
+  await page.locator('[data-palette-color-id]').nth(2).waitFor()
+  await page.keyboard.press('h')
+  await page.getByLabel('restore palette snapshot 1', { exact: true }).waitFor()
+  await page.close()
+  console.log('welcome focus, shared palette layout, shortcuts and history passed')
 }
 
 async function storage(mode) {
@@ -250,15 +277,19 @@ async function offline() {
 }
 
 try {
-  for (const query of ['', '?colors=123456-abcdef-cc3344-567890-334455']) {
-    const samples = []
-    for (let i = 0; i < 3; i++) samples.push(await performanceSample(query))
-    for (const [key, limit] of Object.entries({ js: 175000, transfer: 275000, nodes: 700, lcp: 2500, cls: 0.05, blocking: 200 })) {
-      const values = samples.map(s => s[key]).sort((a,b) => a - b)
-      const value = ['js', 'transfer', 'nodes'].includes(key) ? values[2] : values[1]
-      assert.ok(value < limit && (key !== 'lcp' || value > 0), key + ' measured ' + value + ', limit ' + limit)
+  for (const returning of [false, true]) {
+    for (const query of ['', '?colors=123456-abcdef-cc3344-567890-334455']) {
+      console.log(returning ? 'returning' : 'first visit', query || 'blank')
+      const samples = []
+      for (let i = 0; i < 3; i++) samples.push(await performanceSample(query, returning))
+      for (const [key, limit] of Object.entries({ js: 175000, transfer: 275000, nodes: 700, lcp: 2500, cls: 0.05, blocking: 200 })) {
+        const values = samples.map(s => s[key]).sort((a,b) => a - b)
+        const value = ['js', 'transfer', 'nodes'].includes(key) ? values[2] : values[1]
+        assert.ok(value < limit && (key !== 'lcp' || value > 0), key + ' measured ' + value + ', limit ' + limit)
+      }
     }
   }
+  await welcomeStartup()
   for (const mode of ['quota', 'collection', 'full', 'blocked']) await storage(mode)
   await nameRetry()
   await pickerRetry(false)
