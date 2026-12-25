@@ -1,7 +1,11 @@
 import { quantizeImagePixels, sampleImagePixels } from '@/helpers/extractFromImage'
 
-self.onmessage = async ({ data }: MessageEvent<{ bytes: ArrayBuffer; type: string }>) => {
+self.onmessage = async ({ data }: MessageEvent<Uint8ClampedArray | { bytes: ArrayBuffer; type: string }>) => {
   try {
+    if (data instanceof Uint8ClampedArray) {
+      self.postMessage(quantizeImagePixels(sampleImagePixels(data), 10))
+      return
+    }
     const bitmap = await createImageBitmap(new Blob([data.bytes], { type: data.type }))
     const scale = Math.min(1, 150 / Math.max(bitmap.width, bitmap.height))
     const width = Math.max(1, Math.round(bitmap.width * scale))

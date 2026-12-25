@@ -11,8 +11,27 @@ type ExtractViewProps = {
 
 class InvalidImage extends Error {}
 
-async function extractColorsFromImage(file: File, signal: AbortSignal): Promise<string[]> {
-  const bytes = await file.arrayBuffer()
+// Workers cannot reliably decode SVG blobs. Rasterize only this format at
+// sampling resolution, then use the same worker for sampling and clustering.
+async function svgPixels(url: string, signal: AbortSignal) {
+  const image = new Image()
+  image.src = url
+  try { await image.decode() } catch { throw new InvalidImage() }
+  signal.throwIfAborted()
+  const scale = Math.min(1, 150 / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(image.width * scale))
+  canvas.height = Math.max(1, Math.round(image.height * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas unavailable')
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data
+}
+
+async function extractColorsFromImage(file: File, url: string, signal: AbortSignal): Promise<string[]> {
+  const payload = file.type === 'image/svg+xml'
+    ? await svgPixels(url, signal)
+    : { bytes: await file.arrayBuffer(), type: file.type }
   signal.throwIfAborted()
   const worker = new Worker(new URL('./extraction.worker.ts', import.meta.url), { type: 'module' })
   let abort: () => void = () => {}
@@ -22,7 +41,7 @@ async function extractColorsFromImage(file: File, signal: AbortSignal): Promise<
       signal.addEventListener('abort', abort)
       worker.onmessage = event => resolve(event.data)
       worker.onerror = worker.onmessageerror = () => reject(new Error('extraction failed'))
-      worker.postMessage({ bytes, type: file.type }, [bytes])
+      worker.postMessage(payload, [payload instanceof Uint8ClampedArray ? payload.buffer : payload.bytes])
     })
   } finally {
     signal.removeEventListener('abort', abort)
@@ -62,7 +81,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
     extraction.current?.abort()
     const controller = new AbortController()
     extraction.current = controller
-    extractColorsFromImage(file, controller.signal).then(colors => {
+    extractColorsFromImage(file, url, controller.signal).then(colors => {
       if (controller.signal.aborted) return
       if (!colors.length) throw new InvalidImage()
       setExtracted(colors)
@@ -156,7 +175,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
                 drop an image here, or click to browse
               </p>
               <p className="font-mono text-[11px] text-muted-foreground/50 lowercase">
-                png, jpg, gif, webp — dominant colors extracted client-side
+                png, jpg, gif, webp, svg — dominant colors extracted client-side
               </p>
             </>
           )}

@@ -159,6 +159,12 @@ async function extraction() {
   const tasks = await page.evaluate(() => window.tasks)
   console.log('6x extraction long tasks', tasks)
   assert.deepEqual(tasks, [])
+  await input.setInputFiles({
+    name: 'swatch.svg', mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#cc3311"/></svg>'),
+  })
+  await page.getByLabel('#cc3311', { exact: true }).waitFor()
+  console.log('svg worker extraction passed')
   await page.close()
 }
 
