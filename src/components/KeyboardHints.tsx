@@ -64,7 +64,7 @@ export default function KeyboardHints({ visible, onToggle, colorCount }: Keyboar
         }`}
         style={{ backgroundColor: 'var(--card)' }}
       >
-        {SHORTCUT_GROUPS.map((group) => (
+        {visible && SHORTCUT_GROUPS.map((group) => (
           <ShortcutGroupSection key={group.label} group={group} colorCount={colorCount} />
         ))}
       </div>

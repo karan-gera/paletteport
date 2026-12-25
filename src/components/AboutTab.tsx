@@ -86,7 +86,7 @@ export default function AboutTab() {
           </div>
           <h4 className="text-lg font-medium leading-6">this release is built for desktop browsers.</h4>
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            mobile layouts are not ready yet, and offline startup is not guaranteed.
+            mobile layouts are not ready yet. offline startup requires a completed online setup and available browser storage.
           </p>
         </div>
         <div className="border-t border-[var(--docs-accent-border)] pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">

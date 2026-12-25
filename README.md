@@ -20,7 +20,7 @@ The application is deployable as static assets from `dist/`. Vite injects the ve
 
 ## Local development
 
-The repository does not currently pin a Node.js version. Vite 7 requires Node.js `20.19+` or `22.12+`. Install dependencies from the lockfile:
+Use Node.js 24.24.0 (`nvm use` reads `.nvmrc`), matching CI. Install dependencies from the lockfile.
 
 ```bash
 git clone https://github.com/karan-gera/paletteport.git
@@ -37,6 +37,7 @@ Vite serves the app at `http://localhost:5173` by default. No `.env` file or ext
 | --- | --- |
 | `npm run dev` | Start the Vite development server with HMR |
 | `npm run build` | Run the TypeScript project build, then create `dist/` |
+| `npm run test:browser` | After building and running `npx playwright install chromium --only-shell`, check startup, storage and offline behavior in isolated Chromium |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run ESLint across the repository |
 | `npm test` | Run the Vitest suite once |
@@ -166,3 +167,11 @@ The project is in public alpha. Release gates, audit findings, performance work,
 ## License
 
 [MIT](LICENSE) © 2026 Kaydigit LLC
+
+## Offline production builds
+
+The postbuild script hashes the worker source and the app files, then emits a versioned service worker. The first online load installs the shell, fonts and app chunks in Cache Storage. Browser storage limits or eviction can interrupt offline availability. The application keeps saved palettes separately in local storage.
+
+Updates wait for existing tabs to close before removing older PalettePort caches. Close all tabs and reopen after an online visit to activate an update. To roll back, redeploy the previous complete build, including its worker, and follow the same update cycle. Development mode does not register a worker.
+
+The browser check samples three fresh desktop contexts with 150 ms latency, 1.6 Mbps download and 4× CPU slowdown. It measures initial page resources separately from background service worker installation. Byte and DOM limits use the largest sample. Timing and layout limits use the median. Offline checks use a separate persistent temporary profile with an online installation before warm reload and offline browser restart.

@@ -109,7 +109,7 @@ export default function PaletteHistory({ history, currentIndex, expanded, onTogg
               className="flex gap-1.5 overflow-x-auto scrollbar-none py-1 px-5"
             >
               <AnimatePresence initial={false}>
-                {history.map((snapshot, i) => (
+                {expanded && history.map((snapshot, i) => (
                   <motion.button
                     key={i}
                     type="button"

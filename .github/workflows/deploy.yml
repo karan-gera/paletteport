@@ -39,6 +39,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Install pinned Chromium
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Check startup budgets, storage recovery and offline navigation
+        run: npm run test:browser
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

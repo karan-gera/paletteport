@@ -64,9 +64,15 @@ function hasDifferentTopology(
 }
 
 export function usePaletteColors(): UsePaletteColorsReturn {
-  const [persistedHistory] = useState(() =>
-    loadPersistedHistory() ?? { history: [] as PaletteHistorySnapshot[], index: -1 }
-  )
+  const [persistedHistory] = useState(() => {
+    const shared = decodePaletteFromUrl()
+    if (shared?.colors.length) {
+      const ids = createIds(shared.colors.length)
+      const locks = Object.fromEntries(ids.map((id, i) => [id, shared.lockedStates[i] ?? false]))
+      return { history: [createSnapshot(shared.colors, ids)], index: 0, locks, shared: true }
+    }
+    return { ...(loadPersistedHistory() ?? { history: [], index: -1 }), locks: {}, shared: false }
+  })
   const {
     history: snapshots,
     index: historyIndex,
@@ -85,22 +91,13 @@ export function usePaletteColors(): UsePaletteColorsReturn {
     shouldResetNavigation: hasDifferentTopology,
   })
 
-  const [urlLoaded, setUrlLoaded] = useState(false)
   const [globalRelationship, setGlobalRelationship] = useState<ColorRelationship>('random')
-  const [locksById, setLocksById] = useState<LocksById>({})
+  const [locksById, setLocksById] = useState<LocksById>(persistedHistory.locks)
 
   const history = useMemo(() => snapshots.map(snapshot => snapshot.colors), [snapshots])
   const current = currentSnapshot?.colors
   const colorIds = useMemo(() => currentSnapshot?.ids ?? [], [currentSnapshot])
   const lockedStates = colorIds.map(id => locksById[id] ?? false)
-
-  const setLocksForIds = useCallback((ids: string[], locked: boolean[]) => {
-    setLocksById(previous => {
-      const next = { ...previous }
-      ids.forEach((id, index) => { next[id] = locked[index] ?? false })
-      return next
-    })
-  }, [])
 
   const commitColorValues = useCallback((colors: string[]) => {
     if (colors.length !== colorIds.length) {
@@ -130,16 +127,8 @@ export function usePaletteColors(): UsePaletteColorsReturn {
   }, [colorIds, replaceSnapshots])
 
   useEffect(() => {
-    if (urlLoaded) return
-    const shared = decodePaletteFromUrl()
-    if (shared && shared.colors.length > 0) {
-      const ids = createIds(shared.colors.length)
-      replaceSnapshots([createSnapshot(shared.colors, ids)], 0)
-      setLocksForIds(ids, shared.lockedStates)
-      clearUrlParams()
-    }
-    setUrlLoaded(true)
-  }, [urlLoaded, replaceSnapshots, setLocksForIds])
+    if (persistedHistory.shared) clearUrlParams()
+  }, [persistedHistory])
 
   useEffect(() => {
     persistHistory(snapshots, historyIndex)

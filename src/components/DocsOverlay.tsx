@@ -31,6 +31,16 @@ const TABS: { id: Tab; label: string }[] = [
 const CHANGELOG = [
   {
     version: __APP_VERSION__,
+    title: 'workspace reliability',
+    items: [
+      'failed saves keep your draft open for retry',
+      'the workspace opens even when browser storage is unavailable',
+      'image extraction runs in a worker and can be cancelled',
+      'after a successful online setup, the workspace can reopen offline',
+    ],
+  },
+  {
+    version: '0.23',
     title: 'accessibility & focus',
     items: [
       'screen readers announce recovery alerts and transient status messages',
@@ -269,6 +279,7 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'page', id: 'relationships', label: 'color relationships' },
   { type: 'page', id: 'presets', label: 'presets' },
   { type: 'section', label: 'storage' },
+  { type: 'page', id: 'offline', label: 'offline & recovery' },
   { type: 'page', id: 'save-open', label: 'save & open' },
   { type: 'page', id: 'collections', label: 'collections' },
   { type: 'page', id: 'tags', label: 'tags' },
@@ -1044,6 +1055,16 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               <Kbd>{getModifierLabel('shift')}</Kbd><Kbd>K</Kbd> switches tabs.
             </p>
           </div>
+        </DocArticle>
+      )
+
+    case 'offline':
+      return (
+        <DocArticle title={title}>
+          <p>open the app online and let it finish caching before going offline. clearing site data or running out of space can remove offline access.</p>
+          <p>after an online update, close all paletteport tabs and reopen to use the new version.</p>
+          <p>if storage is unavailable, you can keep editing. export your work before leaving. if a save fails, your draft stays open while you free up space and try again.</p>
+          <p>image extraction runs locally. choose cancel to stop processing or choose a different image to start over.</p>
         </DocArticle>
       )
 

@@ -4,19 +4,10 @@ import Header from '@/components/Header'
 import { type CVDToggleHandle } from '@/components/CVDToggle'
 import Controls from '@/components/Controls'
 import AnimatedPaletteContainer from '@/components/AnimatedPaletteContainer'
-import ColorVariations from '@/components/ColorVariations'
 import GlobalColorRelationshipSelector from '@/components/GlobalColorRelationshipSelector'
 import ContrastChecker, { type ContrastCheckerHandle } from '@/components/ContrastChecker'
-import HarmonyScore from '@/components/HarmonyScore'
 import PaletteHistory from '@/components/PaletteHistory'
-import OpenDialog from '@/components/OpenDialog'
-import SaveDialog from '@/components/SaveDialog'
-import ExportDialog from '@/components/ExportDialog'
-import GradientView from '@/components/GradientView'
-import GradientExportDialog from '@/components/GradientExportDialog'
-import ExtractView from '@/components/ExtractView'
 import ConfirmDialog from '@/components/ConfirmDialog'
-import GradientPreviewOverlay from '@/components/GradientPreviewOverlay'
 import ViewTabStrip from '@/components/ViewTabStrip'
 import KeyboardHints from '@/components/KeyboardHints'
 import FirstVisitWelcome from '@/components/FirstVisitWelcome'
@@ -41,6 +32,15 @@ import { MAX_COLORS } from '@/helpers/colorTheory'
 import { copyShareUrl } from '@/helpers/urlShare'
 import { hasEyeDropper, pickColorNative } from '@/helpers/eyeDropper'
 
+const HarmonyScore = lazy(() => import('@/components/HarmonyScore'))
+const GradientView = lazy(() => import('@/components/GradientView'))
+const GradientExportDialog = lazy(() => import('@/components/GradientExportDialog'))
+const GradientPreviewOverlay = lazy(() => import('@/components/GradientPreviewOverlay'))
+const ExtractView = lazy(() => import('@/components/ExtractView'))
+const ExportDialog = lazy(() => import('@/components/ExportDialog'))
+const OpenDialog = lazy(() => import('@/components/OpenDialog'))
+const SaveDialog = lazy(() => import('@/components/SaveDialog'))
+const ColorVariations = lazy(() => import('@/components/ColorVariations'))
 const DocsOverlay = lazy(() => import('@/components/DocsOverlay'))
 const PalettePreviewOverlay = lazy(() => import('@/components/PalettePreviewOverlay'))
 
@@ -423,16 +423,18 @@ function App() {
                         : 'opacity-0 scale-[0.98] pointer-events-none absolute'
                     }`}>
                       {variationsIndex !== null && (current ?? [])[variationsIndex] && (
-                        <ColorVariations
-                          sourceColor={(current ?? [])[variationsIndex]!}
-                          sourceIndex={variationsIndex}
-                          onClose={() => setVariationsIndex(null)}
-                          onCopyHex={(hex) => {
-                            navigator.clipboard.writeText(hex)
-                            setNotification(`copied ${hex}`)
-                          }}
-                          onReplaceColor={replaceColorFromVariation}
-                        />
+                        <Suspense fallback={<span role="status">loading…</span>}>
+                          <ColorVariations
+                            sourceColor={(current ?? [])[variationsIndex]!}
+                            sourceIndex={variationsIndex}
+                            onClose={() => setVariationsIndex(null)}
+                            onCopyHex={(hex) => {
+                              navigator.clipboard.writeText(hex)
+                              setNotification(`copied ${hex}`)
+                            }}
+                            onReplaceColor={replaceColorFromVariation}
+                          />
+                        </Suspense>
                       )}
                     </div>
                   </motion.div>
@@ -448,11 +450,15 @@ function App() {
                     transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
                     className="w-full"
                   >
-                    <HarmonyScore
-                      colors={current ?? []}
-                      expanded={showHarmony}
-                      onToggle={() => setShowHarmony(v => !v)}
-                    />
+                    {!!current?.length && (
+                      <Suspense fallback={<div className="h-7" />}>
+                        <HarmonyScore
+                          colors={current ?? []}
+                          expanded={showHarmony}
+                          onToggle={() => setShowHarmony(v => !v)}
+                        />
+                      </Suspense>
+                    )}
                   </motion.div>
 
                   <motion.div
@@ -487,15 +493,17 @@ function App() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
               >
-                <GradientView
-                  palette={current ?? []}
-                  colorIds={colorIds}
-                  gradientState={gradientState}
-                  onOpenExport={() => setIsGradientExportDialog(true)}
-                  onRedrawGradient={handleRedrawGradient}
-                  previewRatio={gradientPreviewRatio}
-                  onPreviewRatioChange={setGradientPreviewRatio}
-                />
+                <Suspense fallback={<span role="status">loading…</span>}>
+                  <GradientView
+                    palette={current ?? []}
+                    colorIds={colorIds}
+                    gradientState={gradientState}
+                    onOpenExport={() => setIsGradientExportDialog(true)}
+                    onRedrawGradient={handleRedrawGradient}
+                    previewRatio={gradientPreviewRatio}
+                    onPreviewRatioChange={setGradientPreviewRatio}
+                  />
+                </Suspense>
               </motion.div>
             ) : (
               <motion.div
@@ -506,83 +514,93 @@ function App() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
               >
-                <ExtractView
-                  onAddColors={(colors) => {
-                    if (lockedStates.some(Boolean)) {
-                      setPendingExtractColors(colors)
-                    } else {
-                      const next = colors.slice(0, MAX_COLORS)
-                      pushFresh(next)
-                      handleSwitchView('palette')
-                    }
-                  }}
-                />
+                <Suspense fallback={<span role="status">loading…</span>}>
+                  <ExtractView
+                    onAddColors={(colors) => {
+                      if (lockedStates.some(Boolean)) {
+                        setPendingExtractColors(colors)
+                      } else {
+                        const next = colors.slice(0, MAX_COLORS)
+                        pushFresh(next)
+                        handleSwitchView('palette')
+                      }
+                    }}
+                  />
+                </Suspense>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
         {isOpenDialog ? (
-          <OpenDialog
-            palettes={savedPalettes}
-            collections={savedCollections}
-            onCancel={closeOpenDialog}
-            onSelect={(id) => {
-              const p = savedPalettes.find((x) => x.id === id)
-              if (p) {
-                replacePalette(p.colors, p.colors.map(() => true))
-              }
-              closeOpenDialog()
-            }}
-            onRemove={(id) => {
-              removePalette(id)
-              setSavedPalettes(getSavedPalettes())
-            }}
-            onPalettesUpdated={() => {
-              setSavedPalettes(getSavedPalettes())
-            }}
-            onCollectionsUpdated={() => {
-              setSavedCollections(getCollections())
-            }}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <OpenDialog
+              palettes={savedPalettes}
+              collections={savedCollections}
+              onCancel={closeOpenDialog}
+              onSelect={(id) => {
+                const p = savedPalettes.find((x) => x.id === id)
+                if (p) {
+                  replacePalette(p.colors, p.colors.map(() => true))
+                }
+                closeOpenDialog()
+              }}
+              onRemove={(id) => {
+                removePalette(id)
+                setSavedPalettes(getSavedPalettes())
+              }}
+              onPalettesUpdated={() => {
+                setSavedPalettes(getSavedPalettes())
+              }}
+              onCollectionsUpdated={() => {
+                setSavedCollections(getCollections())
+              }}
+            />
+          </Suspense>
         ) : null}
 
         {isSaveDialog ? (
-          <SaveDialog
-            defaultName={`Palette ${new Date().toLocaleString()}`}
-            existingTags={getAllTags()}
-            collections={savedCollections}
-            onCancel={closeSaveDialog}
-            onSave={(name, tags, collection) => {
-              if (history.length === 0) {
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <SaveDialog
+              defaultName={`Palette ${new Date().toLocaleString()}`}
+              existingTags={getAllTags()}
+              collections={savedCollections}
+              onCancel={closeSaveDialog}
+              onSave={(name, tags, collection) => {
+                if (history.length === 0) {
+                  closeSaveDialog()
+                  return
+                }
+                const toSave = (current ?? [])
+                savePalette(toSave, name, tags, collection)
+                setSavedPalettes(getSavedPalettes())
                 closeSaveDialog()
-                return
-              }
-              const toSave = (current ?? [])
-              savePalette(toSave, name, tags, collection)
-              setSavedPalettes(getSavedPalettes())
-              closeSaveDialog()
-            }}
-            onCollectionsUpdated={() => setSavedCollections(getCollections())}
-          />
+              }}
+              onCollectionsUpdated={() => setSavedCollections(getCollections())}
+            />
+          </Suspense>
         ) : null}
 
         {isExportDialog ? (
-          <ExportDialog
-            colors={current ?? []}
-            onCancel={() => setIsExportDialog(false)}
-            onCopied={setNotification}
-            initialView={exportInitialView}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <ExportDialog
+              colors={current ?? []}
+              onCancel={() => setIsExportDialog(false)}
+              onCopied={setNotification}
+              initialView={exportInitialView}
+            />
+          </Suspense>
         ) : null}
 
         {isGradientExportDialog ? (
-          <GradientExportDialog
-            config={{ type: 'linear', angle: gradientState.angle, stops: gradientState.stops }}
-            aspectRatio={gradientPreviewRatio}
-            onCancel={() => setIsGradientExportDialog(false)}
-            onCopied={setNotification}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <GradientExportDialog
+              config={{ type: 'linear', angle: gradientState.angle, stops: gradientState.stops }}
+              aspectRatio={gradientPreviewRatio}
+              onCancel={() => setIsGradientExportDialog(false)}
+              onCopied={setNotification}
+            />
+          </Suspense>
         ) : null}
 
         <ConfirmDialog
@@ -656,9 +674,11 @@ function App() {
       </AnimatePresence>
       <AnimatePresence>
         {showGradientPreviewOverlay && (
-          <GradientPreviewOverlay
-            onClose={() => setShowGradientPreviewOverlay(false)}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <GradientPreviewOverlay
+              onClose={() => setShowGradientPreviewOverlay(false)}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
 

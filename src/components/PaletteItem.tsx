@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Blend, Check, Pencil, Pipette, RefreshCw, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import LockIcon from './LockIcon'
-import ColorFormatMenu from './ColorFormatMenu'
-import ColorPicker from './ColorPicker'
-import { getColorName } from '@/helpers/colorNaming'
+const ColorFormatMenu = lazy(() => import('./ColorFormatMenu'))
+const PickerPopover = lazy(() => import('./PickerPopover'))
+const ColorName = lazy(() => import('./ColorName'))
 import { hasEyeDropper, pickColorNative } from '@/helpers/eyeDropper'
 import { BLUEPRINT_COLOR, hexLuminance } from '@/helpers/colorTheory'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -77,7 +76,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
 
   const textColor = useMemo(() => hexLuminance(previewColor) > 160 ? '#111111' : '#ffffff', [previewColor])
 
-  const colorName = useMemo(() => getColorName(color), [color])
+
 
   const showLockIcon = !swapMode && (isLocked || isHovered)
   const showSwapHoverRing = swapMode && isHovered && !isSwapSelected
@@ -189,9 +188,9 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
           layout={!prefersReducedMotion}
           transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
           className="font-mono text-xs text-muted-foreground lowercase truncate max-w-[var(--circle-size)] text-center"
-          title={colorName.name}
+
         >
-          {colorName.name}
+          <Suspense fallback="…"><ColorName color={color} /></Suspense>
         </motion.span>
 
         <motion.div
@@ -215,30 +214,9 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                   <Pipette className="size-3" />
                 </button>
               )}
-              <Popover open={showColorPicker} onOpenChange={setShowColorPicker}>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
-                    aria-label="open color picker"
-                    className="font-mono text-base leading-none text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
-                  >
-                    •
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  side="top"
-                  className="w-56 p-3"
-                  onOpenAutoFocus={(e) => e.preventDefault()}
-                  onMouseDown={(e) => e.preventDefault()}
-                >
-                  <ColorPicker
-                    hex={editValue.padEnd(6, fillChar)}
-                    fillChar={fillChar}
-                    onChange={setEditValue}
-                  />
-                </PopoverContent>
-              </Popover>
+              <Suspense fallback={null}>
+                <PickerPopover {...{ showColorPicker, setShowColorPicker, editValue, fillChar, setEditValue }} />
+              </Suspense>
             </div>
           )}
 
@@ -268,7 +246,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                 />
               </>
             ) : (
-              <ColorFormatMenu color={color} />
+              <Suspense fallback={<span className="font-mono text-xs uppercase">{color}</span>}><ColorFormatMenu color={color} /></Suspense>
             )}
           </div>
 

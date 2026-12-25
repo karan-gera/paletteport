@@ -3,28 +3,28 @@
   src: url('/fonts/fragment-mono-v6-latin-regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Fragment Mono';
   src: url('/fonts/fragment-mono-v6-latin-italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'DM Serif Display';
   src: url('/fonts/dm-serif-display-v17-latin-regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'DM Serif Display';
   src: url('/fonts/dm-serif-display-v17-latin-italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* Self-hosted preview fonts. These are the Latin variable WOFF2 files distributed by
