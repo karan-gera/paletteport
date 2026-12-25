@@ -69,7 +69,11 @@ success. Font decoding can succeed even when the browser displays fallback text.
 ### Development server
 
 Run `npm run dev` and use the printed loopback URL in a second terminal.
-Use a fresh isolated Chromium profile for manual smoke checks. Never use Waterfox.
+Use a fresh isolated or headless Chromium profile by default. Use Helium only
+when an existing session, login, extension or other personal state is essential
+and unavailable in isolation. Never use Waterfox unless explicitly authorized
+in the current request. Record unavailable browsers and skipped interactions.
+A successful HTTP response alone cannot verify a workflow.
 
 - **#29 recovery** — `node scripts/library-keyboard-check.mjs http://localhost:5173/`.
   Tab to the library, navigate, load, edit and delete. Separately, seed
@@ -131,3 +135,166 @@ Focused DOM regressions run in jsdom outside that coverage denominator.
 4. Record SHA, environment, commands, observed results, skips and defects in
    the release issue. Attach hosted checks separately. Track human feedback
    under B-10 with severity and disposition.
+
+## Test inventory and regression reference
+
+Paths below are relative to [src/__tests__](src/__tests__). Run a single file
+with `npm test -- src/__tests__/helpers/colorTheory.test.ts` or iterate with
+`npm run test:watch`. The foundation suites below are available before the
+sibling branches land.
+
+### Color math and presentation
+
+- [colorTheory](src/__tests__/helpers/colorTheory.test.ts) covers hex parsing
+  with and without `#`, primary hues (0°, 120°, 240°), achromatic saturation,
+  channel clamping and round trips within rounding tolerance. Verify all six
+  clipboard formats, including variable names and punctuation.
+- **Hue wrap regression** — at 360°, dividing directly by 360 placed the hue
+  outside every half-open sector. Red could turn gray in generated presets.
+  `(((h % 360) + 360) % 360) / 360` maps full turns to zero and handles negative
+  hues. Keep the 360° = 0° assertion alongside 361° and negative inputs.
+- Exercise all seven relationships and eight presets with structural checks.
+  Cover empty references, monochromatic hue, pastel lightness, preset tolerance
+  and the warm range crossing zero. Tints must get lighter and shades darker
+  allowing ties. Tones preserve lightness within rounding tolerance.
+- [contrast](src/__tests__/helpers/contrast.test.ts) anchors relative luminance
+  at black (0), white (1) and mid-gray (`#808080`, about 0.216). Green should
+  outweigh red. Verify symmetry, identical colors at 1:1 and black/white at
+  21:1. Check inclusive cutoffs at 3, 4.5 and 7. Rounding before grading
+  risks labeling a failing pair as passing. Check large-text-only summaries.
+- [colorNaming](src/__tests__/helpers/colorNaming.test.ts) allows the nearest
+  dataset name to evolve. Require a nonempty name and a nullable CSS name.
+  Exact CSS matches still matter (`#00ff00` is lime). A near-miss type check
+  cannot establish the Oklab threshold.
+- See also `colorHarmony`, `paletteVisualization`, `paletteCollections` and
+  `helpSearch` for scoring, preview roles, filtering and search ranking.
+
+### Persistence, sharing and identity
+
+- [storage](src/__tests__/helpers/storage.test.ts) checks safe reads of missing,
+  malformed and non-array values, migration of missing tags, copied color
+  arrays, generated IDs, ISO timestamps and targeted edits. A fallback empty
+  list must never serve as permission to overwrite damaged records.
+- Exercise rename conflicts, reassignment on collection removal, replacement
+  versus merge, duplicate counts, invalid files and mixed valid/invalid rows.
+  Test quota and access errors separately. #29 adds `libraryRecovery.test.ts`
+  for write validation, raw backups, rollback and confirmation races.
+- [urlShare](src/__tests__/helpers/urlShare.test.ts) covers clean empty URLs,
+  normalized lowercase colors, invalid input and cleanup via `replaceState`.
+  Short lock masks pad with true and long masks truncate. Keep a separate
+  all-unlocked case because the encoder omits that mask.
+- [useHistory](src/__tests__/hooks/useHistory.test.ts) guards against redo
+  resurrecting abandoned edits. Start at the end of `[a, b, c]`, undo twice,
+  then push `d`. Expect `[a, d]` with redo disabled. Also check endpoint no-ops,
+  both directions at a midpoint, clamped replacement and empty history.
+- `sessionHistory` and `usePaletteColors` complement storage tests. Check the
+  2,048-entry cap, index adjustment, eight-hour session expiry and migration
+  to versioned snapshots. Duplicate or missing IDs can leave old swatches
+  visible even when the history cursor is correct. See B-10a in [TODO.md](TODO.md).
+
+### Export and gradient fixtures
+
+Use `#ff5733`, `#3498db` and `#2ecc71` in
+[exportFormats](src/__tests__/helpers/exportFormats.test.ts). Check indexed
+CSS variables, JSON array order, Tailwind keys and SCSS prefixes. A nonempty
+Blob can still be unreadable to the target application.
+
+| Format | Regression anchor |
+| --- | --- |
+| GPL | `GIMP Palette` header and RGB 255, 87, 51 for the first swatch |
+| Paint.NET | Opaque AARRGGBB gives `FFFF5733` |
+| ASE | First four bytes spell `ASEF` |
+| ACO | First big-endian unsigned 16-bit value is 1 |
+| Procreate | ZIP signature starts with `PK` |
+
+Signatures alone cannot verify successful import. See `imageExport`,
+`gradientGenerator`, `useGradientStops` and `GradientExportDialog` for output
+and editing behavior. Keep radial and conic cases in
+[future](src/__tests__/future/gradientGenerator.test.ts) until implementation.
+When activating a stub, move its behavior into the matching active suite.
+
+### Image extraction
+
+**Module:** [src/helpers/extractFromImage.ts](src/helpers/extractFromImage.ts)
+
+Image extraction passes canvas RGBA data to a pure, deterministic quantizer. Exact
+RGB duplicates are collapsed into weighted source colors before k-means runs, so
+frequent pixels still influence cluster centroids without creating duplicate
+starting points.
+
+The regression suite covers the following cases.
+
+- Every-third-pixel sampling without breaking RGBA tuple alignment
+- Alpha values passing unchanged from the sampler into the quantizer cutoff
+- The shipped default of 10 colors and custom requested counts
+- Lowercase six-digit hex output plus exact red, white, black, and one-pixel cases
+- Deterministic output for repeated calls with identical pixel data
+- Deduplication and requests larger than the image's distinct-color count
+- Fully transparent pixels and alpha values of 128 being excluded. Pixels above the cutoff
+  remain eligible
+- Empty, malformed, non-finite, zero, negative, and fractional-below-one inputs
+- Channel clamping and dominance ordering by represented source-pixel count
+- Duplicate-centroid repair using the most separated distinct source color
+
+**Duplicate swatches.** The component previously seeded `k` centroids from raw
+samples. Repeated pixels could therefore create repeated centroids and duplicate
+swatches, especially when the requested count exceeded the number of distinct
+image colors.
+
+### Keyboard, motion and UI boundaries
+
+- `platform` checks modifier labels and platform precedence. `useKeyboardShortcuts`,
+  `useListKeyboardNav`, `useFocusReturn` and `useModalOverlayFocus` cover
+  routing, navigation, focus trapping and return.
+- `preferences`, `useTheme`, `useCVD`, `usePrefersReducedMotion`,
+  `useFirstVisitWelcome`, `useDialogState`, `useUIPanels`, `usePresetControl`
+  and `useViewNavigation` cover settings and workspace transitions.
+- [Component regressions](src/__tests__/components) include
+  `AnimatedPaletteContainer`, `AppErrorBoundary`, `GradientExportDialog` and
+  `NotificationToast`. Verify broader interactions and visual behavior in an
+  isolated browser. Inspect actual SVG filter output separately from CSS references.
+
+## Mocking reference
+
+| Dependency | Technique |
+| --- | --- |
+| Storage | Use jsdom localStorage. [Shared teardown](src/__tests__/setup.ts) clears it. Spy on the relevant Storage method to simulate access denial or quota errors. |
+| Location | Stub with `vi.stubGlobal('location', ...)` before reading a URL. Reset modules before dynamic import for module-level reads. |
+| Platform | Stub navigator with `platform: 'MacIntel'` or `'Win32'`, reset modules and import the helper dynamically. Check `userAgentData.platform` precedence and unknown modifier passthrough. |
+| Object URLs | Supply create and revoke spies, keeping the URL constructor usable for URL parsing. |
+| File import | Use a jsdom File and FileReader for valid, malformed and incomplete JSON. |
+| Download | Spy on anchor creation or click. Check filename, cleanup and Blob bytes separately. |
+| Clipboard and EyeDropper | Simulate rejection, cancellation and missing APIs. Check real permissions and interaction in a compatible isolated browser. |
+| Color names | Use the real cached dataset for name lookups. Exercise delayed loading and retry in the browser. |
+
+Restore spies and call `vi.unstubAllGlobals()` after stubbing globals. Module
+cache resets alone leave global replacements in place.
+
+## Test-first plan
+
+1. Define one observable contract and write the failing test. Run that file
+   alone and check the failure reason before editing production code.
+2. Implement the smallest fix, rerun, then cover boundaries, cancellation and
+   negative paths. Assert serialized state, rendered behavior or focus when
+   successful callback dispatch alone could hide a regression.
+3. Run coverage, lint, build and the relevant browser workflows. Review
+   threshold increases when a new baseline is reproducible. Explain any
+   proposed reduction in the PR.
+4. After integration inspect remaining uncovered branches in `colorTheory`,
+   `usePaletteColors` and `useCircleWipe`. Recheck preset clear paths,
+   gradient SVG encoding, invalid dimensions and Tailwind fallbacks before
+   retiring earlier coverage work. Extend browser checks for platform behavior.
+
+### Proposed spec-driven pilot
+
+Trial [OpenSpec](https://github.com/Fission-AI/OpenSpec) on one future offline
+startup or cache change before considering project-wide adoption. This proposal
+does not require installation for normal tests.
+
+- State the problem and non-goals. Describe observable requirements such as
+  closing the last old tab before activating a waiting worker.
+- Add a design note only for architecture changes. Start each task with a
+  failing scenario and link each requirement to a Vitest or Playwright case.
+- Verify the implementation against the scenarios. Keep the tool only if it
+  improves implementation or review beyond the tests and issue record.
+  Otherwise retain the scenario conventions alone.

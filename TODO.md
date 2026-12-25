@@ -303,13 +303,19 @@ release issue remains.
   - Retest library repair with #30 and #35, including keyboard routing and focus.
     Verify spoken feedback and navigation with real assistive technology.
 - [x] **B-10a P0 — keep repeated keyboard redo synchronized with the palette. ✅**
-  - History snapshots keep colors and animation IDs together. Locks follow IDs.
-    A 96-entry regression covers repeated undo/redo ending on a blank palette.
+  - Hold <kbd>z</kbd> to undo through varying palette sizes, then hold
+    <kbd>shift</kbd>+<kbd>z</kbd> to redo to a blank final entry. The cursor
+    reached 96/96 while interrupted exits left earlier colors visible.
+  - Version 2 history keeps colors and IDs together and migrates older records.
+    Locks follow IDs. Only history navigation that changes ordered IDs resets
+    the layout group. Preserve animation continuity for ordinary edits and
+    same-order navigation. Keep the 96-entry and rendered regressions.
 - [ ] **B-11 P0 — verify integrated public claims.**
   - Formerly A-07. Check the ten-color limit in descriptions and social metadata
     after #32 lands. Resolve the “free forever” artwork wording with the owner.
     The comparison page was removed in #19. Recheck dated first-party evidence
-    before reusing claims and preserve unknowns.
+    before reusing claims. Record prices, quotas, plan limits, URLs and dates.
+    Preserve unknowns.
 - [ ] **B-12 P0 — verify the combined candidate.**
   - Record the integrated SHA, clean checks, hosted CI, timed startup budgets,
     storage failures, extraction and offline restart. Recheck the branch scenarios
@@ -331,7 +337,7 @@ release issue remains.
     performance issue rated P0/P1.
 - [ ] **V-04 P1 — verify repeat-visit caching.**
   - #32 observed 600-second caching on the public alpha. Pages lacks per-path
-    header control. Reserve one-year immutable caching for hashed assets if supported.
+    header control. Reserve one-year immutable caching for hashed assets if supported. Keep HTML and worker scripts revalidating.
   - After an authorized deployment, verify repeat visits, optional fonts, worker
     activation and offline behavior on the real host.
 - [ ] **V-05 P1 — run the complete release matrix.**
