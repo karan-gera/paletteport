@@ -33,6 +33,7 @@ const CHANGELOG = [
     version: __APP_VERSION__,
     title: 'workspace reliability',
     items: [
+      'open offers a raw backup and confirmed reset for damaged library records',
       'failed saves keep your draft open for retry',
       'the workspace opens even when browser storage is unavailable',
       'image extraction runs in a worker and can be cancelled',
@@ -284,6 +285,7 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'page', id: 'collections', label: 'collections' },
   { type: 'page', id: 'tags', label: 'tags' },
   { type: 'page', id: 'backup', label: 'import / export palettes' },
+  { type: 'page', id: 'recovery', label: 'recover saved palettes' },
   { type: 'section', label: 'copy & share' },
   { type: 'page', id: 'copy-formats', label: 'copy formats' },
   { type: 'page', id: 'share', label: 'share via url' },
@@ -1215,6 +1217,18 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             <p>
               tags are sorted alphabetically in the pill input. they're stored per-palette and included in json export/import.
             </p>
+          </div>
+        </DocArticle>
+      )
+
+    case 'recovery':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
+            <p>if saved data is unreadable, press <Kbd>O</Kbd> to open the library. changes pause to protect your data.</p>
+            <p>download the raw backup first. it contains the original text for the affected list. keep it for manual repair. regular import needs a valid palette export.</p>
+            <p>reset removes unreadable records from the named list only. the first readable record for each palette id or collection name stays. if the list cannot be parsed, none of its entries can be kept. review the count before confirming.</p>
+            <p>if storage is blocked, allow site storage and retry. if it is full, free space before saving again.</p>
           </div>
         </DocArticle>
       )

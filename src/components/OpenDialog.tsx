@@ -17,6 +17,9 @@ import NotificationModal from './NotificationModal'
 import TagPillInput from './TagPillInput'
 import type { SavedPalette, PaletteCollection } from '@/helpers/storage'
 import {
+  downloadRawBackup,
+  getLibraryIssue,
+  resetDamagedRecords,
   exportAllPalettes,
   importPalettesFromFile,
   mergePalettes,
@@ -59,6 +62,7 @@ export default function OpenDialog({
   onCollectionsUpdated,
 }: OpenDialogProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
+  const [issue, setIssue] = useState(getLibraryIssue)
   const [fading, setFading] = useState<Record<string, boolean>>({})
   const [showNotification, setShowNotification] = useState(false)
   const [notificationMessage, setNotificationMessage] = useState('')
@@ -113,6 +117,11 @@ export default function OpenDialog({
   useEffect(() => { setSelectedIndex(0) }, [search, activeCollection, tagFilterKey])
 
   const storageError = useCallback(() => {
+    const problem = getLibraryIssue()
+    if (problem) {
+      setIssue(problem)
+      return
+    }
     setNotificationMessage('could not access saved palettes. check browser storage and retry.')
     setShowNotification(true)
   }, [])
@@ -134,9 +143,9 @@ export default function OpenDialog({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showNotification || editingId || creatingCollection || renamingCollection || pendingDeleteCollection) return
+      if (issue || showNotification || editingId || creatingCollection || renamingCollection || pendingDeleteCollection) return
       const active = document.activeElement
-      if (active === searchRef.current) return
+      if (active instanceof HTMLButtonElement || active === searchRef.current) return
       if (active instanceof HTMLInputElement || active instanceof HTMLSelectElement || active?.closest('[data-tag-pill-input]')) return
 
       if (e.key === 'ArrowUp') {
@@ -154,7 +163,7 @@ export default function OpenDialog({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [filtered, selectedIndex, showNotification, editingId, creatingCollection, renamingCollection, pendingDeleteCollection, handleDelete, onSelect])
+  }, [issue, filtered, selectedIndex, showNotification, editingId, creatingCollection, renamingCollection, pendingDeleteCollection, handleDelete, onSelect])
 
   // Scroll selected into view
   useEffect(() => {
@@ -182,13 +191,17 @@ export default function OpenDialog({
       const result = mergePalettes(imported.palettes, imported.collections)
       onPalettesUpdated()
       if (result.collectionsImported > 0) onCollectionsUpdated()
-      let message = 'palettes imported successfully!'
+      let message = `${result.imported} palettes imported`
+      if (imported.skipped) message += ` · ${imported.skipped} invalid or duplicate records skipped`
       if (result.duplicates > 0) message += ` (${result.duplicates} duplicate${result.duplicates > 1 ? 's' : ''} skipped)`
       if (result.collectionsImported > 0) message += ` · ${result.collectionsImported} collection${result.collectionsImported > 1 ? 's' : ''} added`
       setNotificationMessage(message)
       setShowNotification(true)
     } catch (error) {
-      setNotificationMessage(`import failed: ${error instanceof Error ? error.message : 'unknown error'}`)
+      setIssue(getLibraryIssue())
+      setNotificationMessage(error instanceof Error && error.message.startsWith('could not save')
+        ? 'import failed. check browser storage and retry.'
+        : 'import failed. check the palette file and try again.')
       setShowNotification(true)
     }
     if (fileInputRef.current) fileInputRef.current.value = ''
@@ -262,6 +275,26 @@ export default function OpenDialog({
     onPalettesUpdated()
     if (activeCollection === pendingDeleteCollection) setActiveCollection(null)
     setPendingDeleteCollection(null)
+  }
+
+  if (issue) {
+    return (
+      <RecoveryDialog
+        issue={issue}
+        onCancel={onCancel}
+        onRefresh={() => {
+          onPalettesUpdated()
+          onCollectionsUpdated()
+          setIssue(getLibraryIssue())
+          setShowNotification(false)
+          setPendingDeleteCollection(null)
+          setEditingId(null)
+          setActiveCollection(null)
+          setActiveTagFilters([])
+          setSearch('')
+        }}
+      />
+    )
   }
 
   const allTags = getAllTags()
@@ -679,5 +712,67 @@ export default function OpenDialog({
         )
       })()}
     </>
+  )
+}
+
+function RecoveryDialog({ issue, onRefresh, onCancel }: {
+  issue: NonNullable<ReturnType<typeof getLibraryIssue>>
+  onRefresh: () => void
+  onCancel: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState('')
+
+  return (
+    <Dialog open onOpenChange={open => !open && onCancel()}>
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto font-mono">
+        <DialogHeader>
+          <DialogTitle>open palette</DialogTitle>
+          <DialogDescription>
+            {issue.area === 'blocked'
+              ? 'browser storage is unavailable. allow site storage and retry.'
+              : <>some saved {issue.area} are unreadable. download a raw backup for manual repair before resetting.</>}
+          </DialogDescription>
+        </DialogHeader>
+        {error && <p role="alert" className="text-sm">{error}</p>}
+        {issue.area !== 'blocked' && (
+          confirming ? (
+            <>
+              <p role="alert" className="text-sm">
+                permanently delete unreadable or duplicate {issue.area}?
+                {' '}{issue.retained} readable {issue.area} will remain. other browser data stays untouched.
+              </p>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setConfirming(false)}>cancel</Button>
+                <Button variant="destructive" onClick={() => {
+                  try {
+                    resetDamagedRecords(issue)
+                    setError('')
+                    setConfirming(false)
+                    onRefresh()
+                  } catch {
+                    setConfirming(false)
+                    setError('reset failed. check storage and retry to review the latest data.')
+                  }
+                }}>confirm reset of {issue.area}</Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => {
+                try { downloadRawBackup(issue) } catch { setError('backup failed. check downloads and retry.') }
+              }}>download raw backup</Button>
+              <Button variant="outline" onClick={() => setConfirming(true)}>reset damaged {issue.area}</Button>
+            </div>
+          )
+        )}
+        {!confirming && (
+          <DialogFooter>
+            <Button variant="outline" onClick={onCancel}>close</Button>
+            <Button variant="outline" onClick={() => { setError(''); onRefresh() }}>retry</Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
