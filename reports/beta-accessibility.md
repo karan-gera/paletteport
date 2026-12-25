@@ -21,3 +21,7 @@ Accessibility tree inspection, focus checks and live-region DOM updates cannot e
 ## Review regression
 
 After submitting three hex digits, moving a slider produced six valid digits while the alert and invalid state persisted. The focused regression failed before the fix and passed afterward. It checks that both a slider change and a simulated successful EyeDropper result clear the alert and invalid state directly, without typing a correction. The isolated rerun used the available Chromium headless shell 1259. No system sampling session was opened.
+
+## Preview alignment regression
+
+Run `node scripts/preview-accessibility-check.mjs http://localhost:5173/` against the dev server. At 1440 × 900 with a dark palette in the light theme, the hero headline started at 511 px before the fix. Afterward, headline and subtitle text started at 80/80 px in hero, 64/64 px in editorial and 64/32 px in poster. The test checks field positions during editing and the black and white focus rings on both controls.

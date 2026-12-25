@@ -364,3 +364,10 @@
   outline-offset: 2px;
   transition-property: color, background-color, border-color, opacity, transform;
 }
+
+/* Title backgrounds come from the palette and can match either theme color. */
+[data-preview-overlay] .preview-title-control:focus-visible {
+  box-shadow: 0 0 0 2px black;
+  outline: 2px solid white;
+  outline-offset: 2px;
+}

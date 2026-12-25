@@ -434,7 +434,7 @@ function EditableText({
           requestAnimationFrame(() => buttonRef.current?.focus())
         }}
         onClick={e => e.stopPropagation()}
-        className={className + ' bg-transparent border-none outline-none caret-current text-center w-full'}
+        className={className + ' preview-title-control bg-transparent border-none caret-current text-left w-full'}
         style={style}
       />
     )
@@ -447,7 +447,7 @@ function EditableText({
       aria-label={`edit ${label} ${value}`}
       className={[
         className,
-        'cursor-text relative',
+        'preview-title-control cursor-text relative text-left',
         'after:content-["_✎"] after:text-[0.3em] after:opacity-0 after:transition-opacity hover:after:opacity-100',
         'border-b-2 border-dashed border-transparent hover:border-current/60 transition-colors',
       ].join(' ')}
