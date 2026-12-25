@@ -429,16 +429,7 @@ image colors.
 
 ## 4. Remaining TODO test specifications
 
-The following files still contain `it.todo()` markers. Four cases describe genuinely planned radial/conic gradient work. The other 38 cases are stale test debt for features that already ship; their assumptions must be checked against the current implementation before activation.
-
-| File | Status | Next action |
-|------|--------|-------------|
-| `future/gradientGenerator.test.ts` | Planned | Activate when radial and conic gradients are implemented; linear gradients already have active tests. |
-| `future/paletteVisualization.test.ts` | Shipped / test debt | Extract role assignment from `PalettePreviewOverlay.tsx`, reconcile the old assumptions, and test the helper. |
-| `future/sessionHistory.test.ts` | Shipped / test debt | Rewrite the old session-only assumptions around the persisted `useHistory` / `usePaletteColors` behavior. |
-| `future/paletteCollections.test.ts` | Shipped / test debt | Move current tag and collection cases into storage/UI tests; remove assumptions the product no longer uses. |
-
-**Protocol:** Planned behavior gets activated before its feature is marked complete. Stale cases are not authoritative specs: first compare them with the shipped behavior, then rewrite and activate or delete them explicitly.
+Only the four radial and conic cases in `future/gradientGenerator.test.ts` remain deferred. The 38 former placeholders now exercise actual collection filtering, preview roles and history behavior.
 
 ---
 
@@ -513,17 +504,7 @@ The h=360 bug is the canonical example: `hslToHex({ h: 360, s: 100, l: 50 })` an
 
 Coverage counts every file under `src/helpers`, `src/hooks`, and `src/lib`, including files with no tests. Components remain outside the global percentage because this project's default is browser verification for UI, with focused component regression tests used only when DOM behavior is the contract.
 
-As of 2026-09-13:
-
-- 506 active tests pass; 4 deferred future tests and 38 stale TODO cases remain.
-- Statements: 87.31%.
-- Branches: 81.23%.
-- Functions: 85.85%.
-- Lines: 88.17%.
-- `storage.ts`: 96.42% lines.
-- `imageExport.ts`: 99.18% lines.
-- `extractFromImage.ts`: 100% lines.
-- `useKeyboardShortcuts.ts`, `useTheme.ts`, `useCVD.ts`, and `useDialogState.ts`: 100% lines.
+December 2026 local candidate has 580 active tests and four future cases. Run `npm run test:coverage` for current measurements.
 
 The coverage command enforces the rounded-down baseline. Thresholds should only move upward unless a PR explains why a lower threshold is correct.
 
@@ -542,11 +523,10 @@ Prefer observable state, serialized output, focus, storage, or rendered behavior
 
 Work in risk order:
 
-1. `useColorEditing`, `useSwapMode`, and `useViewNavigation`: currently 0% and small enough to cover directly.
+1. `useColorEditing` and `useSwapMode`: currently 0% and small enough to cover directly.
 2. `usePresetControl`: raise its 73.07% line coverage around selection and clear paths.
 3. `gradientGenerator.ts`: raise its 63.46% line coverage around SVG encoding, invalid dimensions, and Tailwind fallbacks.
-4. Replace stale `future` files for shipped collections, visualization, and session-history behavior with real tests. Keep only genuinely unimplemented gradient types as `it.todo`.
-5. Add a small Playwright suite for critical browser workflows after the unit and hook contracts are stable.
+4. Extend the existing Playwright checks in `scripts/browser-check.mjs` as browser workflows change.
 
 ### Spec-driven development pilot
 

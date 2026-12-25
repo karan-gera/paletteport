@@ -1,6 +1,6 @@
 # PalettePort release TODO
 
-Last updated: 2026-10-05
+Last updated: 2026-12-24
 
 This file is the active release backlog. `AUDIT.md`, `PERFORMANCE_AUDIT.md`,
 `TESTING.md`, and `COMPETITOR_RESEARCH.md` contain the evidence behind it.
@@ -32,53 +32,36 @@ Update this file when work lands; do not add duplicate speculative plans here.
 - [x] Audit records are persisted in `AUDIT.md`, `PERFORMANCE_AUDIT.md`, and
       `COMPETITOR_RESEARCH.md`.
 
+### December audit follow-up ✅
+
+- [x] Keep the workspace available when storage fails, retain unsaved drafts, report failures and support retry.
+- [x] Patch dependency advisories and replace expensive repeated role queries in the animation regression without raising the timeout.
+- [x] Track implementation, verification and independent reviews in [AUDIT_TODO.md](AUDIT_TODO.md).
+
 ### Test baseline
 
-- 506 active tests pass.
-- 42 TODO tests remain: 4 real future gradient cases and 38 stale cases for
-  shipped behavior.
-- Coverage: 87.31% statements, 81.23% branches, 85.85% functions, 88.17% lines.
-- Storage is 96.42% covered by line; image export is 99.18%; image extraction is
-  100% covered by line.
-- Build passes. Lint passes with the accepted `CircleWipeOverlay.tsx` warning.
+- 580 active cases and four deferred gradient cases. The helper and hook suite covers over 90% of lines, including 97% of useHistory.
+- Clean local build and lint with the accepted CircleWipeOverlay warning.
 
 ### Performance baseline
 
-The constrained-device figures were measured in Helium 0.15.5.1 / Chromium 151
-against the live GitHub Pages build. The bundle and DOM figures include the
-2026-09-12 optional-surface split measured from a local production build.
+Isolated Chromium, local production build, five-color link, 1.6 Mbps download and 4× CPU slowdown. The browser gate also checks a fresh empty workspace.
 
-| Measurement | Latest recorded | Release target |
+| Measurement | December sample | Release target |
 | --- | ---: | ---: |
-| Initial JavaScript | 256.41 KB gzip | <= 175 KB gzip |
-| Complete initial transfer | about 347 KB | <= 275 KB |
-| JavaScript unused after startup | 52.2% before A-12; remeasure | track; reduce through real splits |
-| Initial DOM | 731 elements | < 700 elements |
-| Closed docs subtree | 0 elements | 0 while closed |
-| Slow-4G + 4x CPU LCP | 2.55 s | < 2.5 s |
-| Slow-4G + 4x CPU CLS | 0.10–0.19 | < 0.05 |
-| Slow-4G + 4x CPU blocking | 86–96 ms | < 200 ms |
-| 400 Kbps + 6x CPU LCP | 9.28 s | useful shell < 1.5 s; core interactive < 5 s |
-| 400 Kbps + 6x CPU load | 11.18 s | diagnostic only |
-| Image-extraction longest task at 6x CPU | 170 ms | < 50 ms |
-| Cold/warm offline reload | fails | both pass |
-
-The static landing page (since removed in #19) reached LCP in 772 ms on the worst
-profile, with 0.040 CLS and no long tasks. The constraint is the app startup path, not the base CSS.
+| Initial JavaScript | 172 KB gzip | <= 175 KB gzip |
+| Initial page transfer before background installation | 266 KB | <= 275 KB |
+| Initial DOM | 458 elements | < 700 elements |
+| Median LCP | 1.75 s | < 2.5 s |
+| Median CLS | 0 | < 0.05 |
+| Median blocking | 176 ms | < 200 ms |
+| Cold restart and warm reload after online setup | passed | both pass |
 
 ### Other audit findings
 
-- Documentation and palette preview now load in separate async chunks; Recharts,
-  D3, and the closed documentation tree no longer load at startup. The initial
-  chunk is still 256.41 KB gzip and the full color-name database remains eager.
-- Share-link colors are applied after the empty first render and cause a layout
-  spring. Font swaps also move the keyboard-hints region.
-- Framer Motion, CSS transitions, theme changes, CVD fades, panels, dialogs, and
-  documentation now follow `prefers-reduced-motion`.
-- Image extraction still blocks the main thread; worker migration remains B-05.
-- There is no service worker. Public copy no longer promises offline startup.
-- The 2026-09-12 dependency triage cleared all production and development audit
-  findings without a direct-dependency major-version upgrade.
+- The production service worker installs app chunks and fonts in the background. Clearing site data or exceeding quota can remove offline access.
+- First interaction loads the detailed name database. Basic hue labels are available immediately.
+- The 3840×2160 worker check recorded no main-thread tasks of 50 ms or longer at 6× CPU.
 - Competitor copy contains stale or overbroad claims. The dated evidence and safe
   replacements are in `COMPETITOR_RESEARCH.md`; the re-audit is tracked as B-11.
 - The production URL, DNS, GitHub Pages custom domain, and HTTPS redirect are live
@@ -149,7 +132,7 @@ release issue remains.
 - [x] **A-03 P0 — add release identity and license. ✅**
   - Add the actual MIT `LICENSE` file.
   - Choose a SemVer prerelease and align `package.json`, docs, and changelog.
-  - Release identity is `0.23.0-alpha.1`; Vite injects the package version into
+  - Local candidate identity is `0.24.0-alpha.1`; Vite injects the package version into
     the About page and changelog so the displayed value stays aligned.
 - [x] **A-04 P0 — replace or remove dead external actions. ✅**
   - Replace `https://github.com/your-repo/issues` with the real issue tracker.
@@ -291,42 +274,50 @@ release issue remains.
 
 ## Public beta gate
 
-- [ ] **B-01 P0 — finish startup code splitting.**
+- [x] **B-01 P0 — finish startup code splitting.** ✅
+  - Dialogs, secondary views, contrast details and naming data now load on demand.
   - Split gradient preview/export, image export, extraction, save/open, and other
     infrequently opened surfaces.
   - Defer or worker-load the color-name database.
   - Meet <= 175 KB gzip initial JavaScript and <= 275 KB initial transfer.
-- [ ] **B-02 P0 — add an accessible pre-React app shell.**
+- [x] **B-02 P0 — add an accessible pre-React app shell.** ✅
+  - The inline status shell yielded first content at 1.11 s and enabled workspace controls at 4.93 s in one 400 Kbps, 6× CPU sample.
   - Inline only the minimal HTML/CSS needed for a useful loading state.
   - Avoid duplicate screen-reader announcements when React mounts.
   - On 400 Kbps + 6x CPU: useful content < 1.5 s and core interactive < 5 s.
-- [ ] **B-03 P0 — remove startup layout instability.**
+- [x] **B-03 P0 — remove startup layout instability.** ✅
+  - Shared palettes initialize synchronously. Closed hints and history skip their lists. Core fonts use optional display.
   - Decode share-link state before the first palette render.
   - Disable the initial hydrated-palette layout spring.
   - Avoid eagerly rendering the 159-node keyboard reference.
   - Add metric-adjusted fallbacks or use `font-display: optional` where appropriate.
   - Meet CLS < 0.05 and initial DOM < 700.
-- [ ] **B-04 P0 — implement reliable offline startup.**
+- [x] **B-04 P0 — implement reliable offline startup.** ✅
+  - Postbuild emits a versioned worker. The browser check exercises an offline restart and a warm reload.
   - Add a versioned service worker scoped to the deployed app path.
   - Precache the shell, hashed core assets, favicon, and core fonts.
   - Add SPA navigation fallback, old-cache cleanup, and documented update behavior.
   - Automate cold-offline and warm-offline Chromium tests.
   - Restore offline copy only after both tests pass.
-- [ ] **B-05 P0 — move extraction off the main thread.**
+- [x] **B-05 P0 — move extraction off the main thread.** ✅
+  - The worker decodes transferred bytes, resizes, samples and clusters using an offscreen canvas.
   - Run sampling and k-means in a Web Worker using transferable buffers.
   - Preserve accessible progress, cancellation, and failure states.
   - Keep the longest extraction task below 50 ms at 6x CPU.
-- [ ] **B-06 P0 — enforce performance budgets in CI.**
+- [x] **B-06 P0 — enforce performance budgets in CI.** ✅
+  - Both workflows run the pinned browser against blank and populated routes and check offline behavior.
   - Fail on initial gzip JS > 175 KB and initial transfer > 275 KB.
   - Pin Chromium and sample slow-4G + 4x CPU runs multiple times.
   - Require LCP < 2.5 s, CLS < 0.05, and blocking time < 200 ms.
   - Run cold/warm offline checks in the same gate.
-- [ ] **B-07 P1 — retire shipped-feature test debt.**
+- [x] **B-07 P1 — retire shipped-feature test debt.** ✅
+  - Activated 38 cases for the shipped behavior. Four future gradient cases remain.
   - Replace the remaining 38 stale TODOs for collections, visualization, and
     session history with direct tests.
   - Leave only four explicitly future gradient tests.
   - Raise critical helper/hook coverage to >= 85% lines; keep `useHistory` >= 90%.
-- [ ] **B-08 P1 — pin the supported Node version.**
+- [x] **B-08 P1 — pin the supported Node version.** ✅
+  - Development and both workflows use Node 24.24.0 from .nvmrc.
   - Align local development and CI instead of relying on Node 24 locally and 20 in CI.
 - [ ] **B-09 P1 — run compatibility and zoom checks.**
   - Use isolated/headless Chromium by default; use Helium only when existing

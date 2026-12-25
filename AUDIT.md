@@ -1,8 +1,8 @@
 # PalettePort ship audit
 
-Last reviewed: 2026-09-13
+Last reviewed: 2026-12-24
 Original audit baseline: `5f77c12`
-Status reconciled through merged PR `#18`.
+See [the local beta audit checklist](AUDIT_TODO.md) for current verification.
 
 This is the durable release-readiness record for the desktop application. Update the status boxes as work lands so questions such as “what is left from the audit?” can be answered from the repository rather than chat history.
 
@@ -12,9 +12,7 @@ The active release gates are maintained in [`TODO.md`](TODO.md), with a filterab
 ## Current release assessment
 
 The desktop product is in public alpha and its deployed core workflows function.
-Alpha engineering work is complete except for removing stale landing-page claims
-and recording the final candidate smoke pass. Constrained-device, offline,
-compatibility, and remaining test-debt work stays in the beta gate.
+Alpha verification is complete. The landing page was removed. Competitive claims are tracked under B-11. Local beta fixes are recorded in the checklist above.
 
 Mobile UI and responsive redesign are excluded from this audit and deferred until after the desktop release. This document intentionally does not track machine-local branch or stash locations.
 
@@ -31,7 +29,7 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
   - [x] Remove duplicate CVD SVG filter IDs.
 - [x] Remove the five Google Fonts runtime requests from `PalettePreviewOverlay.tsx`. Official Latin variable WOFF2 files and their OFL licenses are now self-hosted under `public/fonts/preview`.
 - [x] Either add and test an offline boot/cache strategy or replace the broad “works offline” claim with the narrower, verified “runs in your browser” / local-first language.
-- [x] Add an actual MIT `LICENSE` file and reconcile package and in-app versions. The current identity is `0.22.0-alpha.1`.
+- [x] Add an actual MIT `LICENSE` file and reconcile package and in-app versions. The local candidate is `0.24.0-alpha.1`.
 - [x] Triage and patch dependency findings. The 2026-09-12 recheck found 20
       findings (3 critical, 12 high, 4 moderate, and 1 low), including 6 high
       findings in `npm audit --omit=dev`. Vite was updated within major 7,
@@ -52,17 +50,17 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
 
 ## Tests and release hardening
 
-- [ ] Convert TODO tests for already-shipped collections, visualization, and session-history features into real tests. Only the four deferred gradient-type stubs are genuinely future work.
-  - Progress: color harmony and image extraction now have active regression coverage; 38 stale TODO cases remain.
-- [ ] Add remaining coverage for color editing, preset control, swap mode, view navigation, and other zero/low-coverage hooks.
+- [x] Convert TODO tests for already-shipped collections, visualization, and session-history features into real tests. Only the four deferred gradient-type stubs are genuinely future work.
+  - Progress: color harmony and image extraction now have active regression coverage; the 38 stale TODO cases now have active replacements.
+- [ ] Add remaining coverage for color editing, preset control, swap mode, and other zero/low-coverage hooks.
   - Keyboard shortcuts, storage/migrations, collection persistence, image extraction/export, theme, dialog, CVD, and core palette state have direct coverage.
-- [ ] Raise critical helper/hook coverage. The current baseline is 87.31% statements and 81.23% branches; storage is 96.42% lines, image export is 99.18%, and image extraction is 100% by line.
+- [x] Raise overall helper and hook line coverage above 85%. Individual gaps remain in the testing backlog.
 - [x] Add a desktop error boundary so a component failure cannot blank the entire application.
-- [ ] Lazy-load the remaining optional surfaces, especially gradient preview/export, image export, extraction, and save/open. Documentation and preview/Recharts are already split; the current local production build is 256.41 KB gzip.
-- [ ] Meet the constrained-device budgets in `PERFORMANCE_AUDIT.md`: ≤175 KB gzip initial JavaScript, ≤275 KB initial transfer, <2.5 s slow-4G LCP, <0.05 CLS, and a working offline reload.
+- [x] Lazy-load the remaining optional surfaces, especially gradient preview/export, image export, extraction, and save/open. Documentation and preview/Recharts are already split; the December local build is about 172 KB gzip.
+- [x] Meet the constrained-device budgets in `PERFORMANCE_AUDIT.md`: ≤175 KB gzip initial JavaScript, ≤275 KB initial transfer, <2.5 s slow-4G LCP, <0.05 CLS, and a working offline reload.
 - [x] Respect `prefers-reduced-motion` across Framer Motion and CSS transitions.
-- [ ] Move image sampling and k-means clustering off the main thread; the 6× CPU trace contained a 170 ms extraction task.
-- [ ] Pin or document the supported Node version to avoid local Node 24 versus CI Node 20 drift.
+- [x] Move image sampling and k-means clustering off the main thread; the 6× CPU trace contained a 170 ms extraction task.
+- [x] Pin Node 24.24.0 for local and CI runs.
 
 ## Verified working at audit time
 
@@ -88,9 +86,6 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
 
 ## Recommended release order
 
-1. Remove stale landing claims and record the final alpha candidate smoke pass.
-2. Finish startup splitting, layout stability, and the accessible pre-React shell.
-3. Add reliable offline startup and move image extraction into a worker.
-4. Enforce performance budgets and retire shipped-feature test debt.
-5. Burn down alpha feedback and run the beta compatibility matrix.
-6. Finalize v1 metadata and complete the release matrix.
+1. Run the remaining compatibility and zoom matrix.
+2. Review alpha feedback and recheck external claims before reusing them.
+3. Finalize v1 metadata and complete the release matrix.

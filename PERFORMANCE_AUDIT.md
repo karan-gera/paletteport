@@ -1,6 +1,6 @@
 # PalettePort performance audit
 
-Last reviewed: 2026-09-13
+Historical measurements from September 2026. See [the December results](TODO.md#performance-baseline) for the current local build.
 
 This is the durable performance record for the desktop application. The goal is not merely to perform well on the development machine. The core palette workflow should remain readable and usable on a slow connection and a low-power device.
 
@@ -114,11 +114,9 @@ Before A-12, the populated app made seven first-party requests and transferred a
 
 The resources expand to about 1.48 MB after decompression. No analytics, advertising, Google Fonts, or other third-party request appeared. That is a strong result and should remain a release invariant.
 
-GitHub Pages currently serves even hashed JavaScript and CSS with `Cache-Control: max-age=600`. A repeat visit may revalidate after ten minutes. There is no service worker to provide a reliable cached navigation.
+GitHub Pages currently serves even hashed JavaScript and CSS with `Cache-Control: max-age=600`. A repeat visit may revalidate after ten minutes. That build had no service worker. The December candidate includes one.
 
-The root now loads the application directly. The optional static landing page is
-available separately at `/landing/`, so first visits no longer pay for a
-client-side document redirect.
+The root now loads the application directly. The optional landing route was removed in #19.
 
 ### Historical code needed at startup before A-12
 

@@ -2,7 +2,7 @@
 
 PalettePort is a client-side color workflow application built with React and TypeScript. It combines palette generation, color-theory operations, accessibility analysis, gradient authoring, image extraction, and export tooling in a static web application with no backend.
 
-[Open the public alpha](https://paletteport.app/) · Current release: `0.23.0-alpha.1`
+[Open the public alpha](https://paletteport.app/) · Local candidate `0.24.0-alpha.1`
 
 The alpha targets desktop browsers. Mobile visitors can continue into the desktop interface, but responsive-layout QA is not part of the current release gate.
 
@@ -174,4 +174,4 @@ The postbuild script hashes the worker source and the app files, then emits a ve
 
 Updates wait for existing tabs to close before removing older PalettePort caches. Close all tabs and reopen after an online visit to activate an update. To roll back, redeploy the previous complete build, including its worker, and follow the same update cycle. Development mode does not register a worker.
 
-The browser check samples three fresh desktop contexts with 150 ms latency, 1.6 Mbps download and 4× CPU slowdown. It measures initial page resources separately from background service worker installation. Byte and DOM limits use the largest sample. Timing and layout limits use the median. Offline checks use a separate persistent temporary profile with an online installation before warm reload and offline browser restart.
+The browser check samples three fresh desktop contexts per route (blank and five-color share) with 150 ms latency, 1.6 Mbps download and 4× CPU slowdown. It measures initial page resources separately from background service worker installation. Byte and DOM limits use the largest sample. Timing and layout limits use the median. Offline checks use a separate persistent temporary profile with an online installation before warm reload and offline browser restart.
