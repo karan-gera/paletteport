@@ -35,6 +35,10 @@ async function shortcuts(page) {
   const panel = page.getByRole('region', { name: 'keyboard shortcuts' })
   await page.keyboard.press('/')
   await fits(panel)
+  const heading = panel.getByRole('heading', { name: 'general' })
+  assert.ok(await heading.evaluate(el => getComputedStyle(el).color ===
+    getComputedStyle(el.parentElement.querySelector('span.text-muted-foreground')).color),
+    'shortcut headings use the full muted foreground')
   const element = await panel.elementHandle()
   assert.equal(await panel.evaluate(el => el.tabIndex), 0)
   if (page.viewportSize().width === 640) {
@@ -45,7 +49,7 @@ async function shortcuts(page) {
     await page.keyboard.press('End')
     await page.waitForFunction(el => el.scrollTop > 0 &&
       el.scrollHeight - el.scrollTop <= el.clientHeight + 1, element)
-    const last = panel.getByRole('heading', { name: 'general' }).locator('..')
+    const last = heading.locator('..')
     assert.ok(await last.evaluate(group => {
       const bounds = group.parentElement.getBoundingClientRect()
       const rect = group.getBoundingClientRect()
@@ -56,6 +60,34 @@ async function shortcuts(page) {
   await panel.waitFor({ state: 'hidden' })
   assert.ok(await element.evaluate(el => el.inert && el.tabIndex < 0))
   await element.dispose()
+}
+
+async function openLibrary(page) {
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'save', exact: true }).click()
+  const name = dialog.locator('#save-palette-name')
+  await name.fill('zoom check')
+  await name.press('Enter')
+  await dialog.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: 'open', exact: true }).click()
+  await fits(dialog)
+  await fits(dialog.locator('[data-slot="dialog-close"]'))
+  await dialog.getByText('zoom check', { exact: true }).waitFor()
+  await dialog.getByRole('button', { name: 'close', exact: true }).first().click()
+  await dialog.waitFor({ state: 'hidden' })
+}
+
+async function gradientExport(page) {
+  await page.getByRole('button', { name: 'export', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'export gradient' })
+  await fits(dialog)
+  const close = dialog.getByRole('button', { name: 'close' })
+  await fits(close)
+  const png = dialog.getByRole('button', { name: /^png/i })
+  await png.focus()
+  await fits(png)
+  await close.click()
+  await dialog.waitFor({ state: 'hidden' })
 }
 
 async function workspace(page) {
@@ -91,6 +123,7 @@ async function workspace(page) {
     console.log(font, status)
   }
   await shortcuts(page)
+  await openLibrary(page)
 
   const actions = page.locator('#palette-container [data-palette-control]')
   assert.equal(await actions.count(), 25)
@@ -140,6 +173,7 @@ async function workspace(page) {
   ]) {
     await button('switch to ' + view + ' view').click()
     await target.waitFor({ state: 'attached' })
+    if (view === 'gradient') await gradientExport(page)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), view)
   }
 }

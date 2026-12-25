@@ -44,3 +44,11 @@ Build and dev-server smoke passed. Lint exited successfully with the existing Ci
 ### Keyboard scrolling follow-up
 
 A targeted dev-server run at 640 × 400 passed in Chromium, Firefox and WebKit. With the panel open, Shift+Tab from the hide button focuses the scroll region. End reaches the bottom and the complete general group fits inside the panel. Closing with `/` removes the region from the accessibility tree and leaves the container inert with no tab stop. The regression is part of the 200% compatibility case.
+
+### Short-window dialogs and contrast
+
+At 640 × 400 the populated Open dialog and gradient export now fit within 90% of the viewport height and scroll vertically. The compatibility suite saves a palette, checks Open and its top close control, reaches the footer close action, then checks gradient export, focuses the final PNG option and closes the dialog. Targeted dev-server checks passed in Chromium, Firefox and WebKit.
+
+Shortcut group headings now use the same full-opacity muted foreground as the descriptions. The test compares their computed colors. For the neutral OKLCH theme tokens, relative luminance is lightness cubed. Calculated heading-to-card contrast is 7.44∶1 in light, 4.71∶1 in gray and 5.91∶1 in dark.
+
+A separate integration run combined this revision with PR #29 at 7b0954d. All three engines passed the same checks plus a Save dialog bounds assertion at 640 × 400.

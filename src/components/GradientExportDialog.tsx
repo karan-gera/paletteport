@@ -213,8 +213,8 @@ export default function GradientExportDialog({
           }
         }}
         className={[
-          'bg-background border border-border rounded-xl shadow-xl w-full max-w-sm mx-4',
-          view.type === 'confirmation' ? 'p-6 flex flex-col items-center gap-4' : 'overflow-hidden',
+          'bg-background border border-border rounded-xl shadow-xl w-full max-w-sm mx-4 max-h-[90dvh] overflow-y-auto',
+          view.type === 'confirmation' ? 'p-6 flex flex-col items-center gap-4' : '',
         ].join(' ')}
       >
         {view.type === 'confirmation' && confirmationFormat ? (

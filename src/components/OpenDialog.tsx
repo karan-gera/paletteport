@@ -269,7 +269,7 @@ export default function OpenDialog({
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && onCancel()}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-mono lowercase">open palette</DialogTitle>
             <DialogDescription className="sr-only">
