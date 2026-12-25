@@ -51,6 +51,7 @@ function VariationSwatch({ color, isSource, delay, prefersReducedMotion, onClick
             backgroundColor: color,
             color: textColor,
           }}
+          aria-label={`replace with ${color}${isSource ? ' (original)' : ''}`}
           onClick={onClick}
         />
       </TooltipTrigger>
@@ -75,7 +76,7 @@ function VariationRow({ label, sourceColor, variations, baseDelay, prefersReduce
   return (
     <div className="flex flex-col gap-1.5">
       <span className="font-mono text-xs text-muted-foreground lowercase">{label}</span>
-      <div className="flex gap-2 flex-wrap">
+      <div role="group" aria-label={label} className="flex gap-2 flex-wrap">
         <VariationSwatch
           color={sourceColor}
           isSource
@@ -110,6 +111,15 @@ export default function ColorVariations({
   const tones = useMemo(() => generateTones(sourceColor), [sourceColor])
   const colorName = useMemo(() => getColorName(sourceColor), [sourceColor])
 
+  useEffect(() => {
+    const trigger = document.querySelector<HTMLElement>(
+      `[data-palette-index="${sourceIndex}"] [data-palette-control="variations"]`,
+    )
+    return () => {
+      if (document.activeElement === document.body) trigger?.focus()
+    }
+  }, [sourceIndex])
+
   const handleSwatchClick = (hex: string, e: React.MouseEvent) => {
     if (e.shiftKey) {
       onCopyHex(hex)
@@ -120,9 +130,17 @@ export default function ColorVariations({
 
   return (
     <TooltipProvider>
-      <div className="flex flex-col gap-5 items-center">
+      <div
+        className="flex flex-col gap-5 items-center"
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onClose()
+          }
+        }}
+      >
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={onClose} className="font-mono text-xs lowercase gap-1.5">
+          <Button autoFocus variant="ghost" size="sm" onClick={onClose} className="font-mono text-xs lowercase gap-1.5">
             <ArrowLeft className="size-3.5" />
             back
           </Button>

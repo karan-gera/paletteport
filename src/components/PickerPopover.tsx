@@ -25,7 +25,8 @@ export default function PickerPopover({ showColorPicker, setShowColorPicker, edi
       <PopoverContent
         side="top"
         className="w-56 p-3"
-        onOpenAutoFocus={(e) => e.preventDefault()}
+        aria-label="color picker"
+        data-color-picker=""
         onMouseDown={(e) => e.preventDefault()}
       >
         <ColorPicker

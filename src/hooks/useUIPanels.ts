@@ -60,11 +60,7 @@ export function useUIPanels(): UseUIPanelsReturn {
     setShowContrast(prev => {
       const next = !prev
       preferences.setItem(CONTRAST_KEY, String(next))
-      if (next) {
-        setTimeout(() => {
-          window.scrollTo({ top: document.body.scrollHeight, behavior: prefersReducedMotion ? 'instant' : 'smooth' })
-        }, prefersReducedMotion ? 0 : 350)
-      } else {
+      if (!next) {
         window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'instant' : 'smooth' })
       }
       return next

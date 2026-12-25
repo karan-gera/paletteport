@@ -78,6 +78,19 @@ export function useKeyboardShortcuts({
 
   const lastKeyRef = useRef<{ key: string; time: number } | null>(null)
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing) return
+    if (event.target instanceof Element) {
+      // Native activation and menu typeahead take priority over workspace shortcuts.
+      if (event.key === ' ' && event.target.closest('button, a, [role="button"]')) return
+      if (event.target.closest('[role="menu"], [role="listbox"]')) return
+      const dialog = event.target.closest('[role="dialog"], [role="alertdialog"]')
+      if (dialog) {
+        const previewKey = dialog.hasAttribute('data-preview-overlay') && event.key.toLowerCase() === 'f'
+        const cancelLoading = dialog.ariaBusy === 'true' && event.key === 'Escape'
+        if (!previewKey && !cancelLoading) return
+      }
+    }
+
     // Don't trigger shortcuts when typing in inputs
     const target = event.target as HTMLElement
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
@@ -402,6 +415,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     label: 'view',
     shortcuts: [
+      { key: '←/→', description: 'move focused gradient stop' },
       { key: 'G', description: 'cycle views (palette / gradient / extract)' },
       { key: 'X', description: 'toggle extract view' },
       { key: 'F', description: 'preview mode' },

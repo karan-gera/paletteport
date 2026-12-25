@@ -42,7 +42,7 @@ export default function ContrastResults({ colors, activeTab, setActiveTab }: {
   return (
     <>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4 !gap-0">
-          <div className={`transition-all duration-200 ease-out reduced-motion-instant overflow-hidden ${
+          <div inert={colors.length < 2} className={`transition-all duration-200 ease-out reduced-motion-instant overflow-hidden ${
             colors.length >= 2
               ? 'max-h-12 opacity-100'
               : 'max-h-0 opacity-0 pointer-events-none'
@@ -56,6 +56,7 @@ export default function ContrastResults({ colors, activeTab, setActiveTab }: {
           <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
             <TabsContent
               value="backgrounds"
+              inert={activeTab !== 'backgrounds'}
               forceMount
               className="transition-opacity duration-150 ease-out reduced-motion-instant data-[state=inactive]:opacity-0 data-[state=inactive]:pointer-events-none"
             >
@@ -71,23 +72,23 @@ export default function ContrastResults({ colors, activeTab, setActiveTab }: {
                         <div
                           key={r.bg}
                           className="cvd-color flex items-center gap-2 rounded px-2 py-1"
-                          style={{ backgroundColor: r.hex }}
+                          style={{
+                            backgroundColor: r.hex,
+                            color: contrastRatio(r.hex, '#000000') >= 4.5 ? '#000000' : '#ffffff',
+                          }}
                         >
                           <span
+                            aria-hidden="true"
                             className="text-base font-medium font-mono"
                             style={{ color }}
                           >
                             Aa
                           </span>
-                          <span className="font-mono text-[10px] ml-auto" style={{ color }}>
+                          <span className="sr-only">{r.bg} background</span>
+                          <span className="font-mono text-[10px] ml-auto">
                             {r.ratio.toFixed(1)}:1
                           </span>
-                          <span
-                            className={`font-mono text-[10px] ${
-                              r.level === 'fail' ? 'text-muted-foreground' : ''
-                            }`}
-                            style={r.level !== 'fail' ? { color } : undefined}
-                          >
+                          <span className="font-mono text-[10px]">
                             {r.level}
                           </span>
                         </div>
@@ -103,34 +104,37 @@ export default function ContrastResults({ colors, activeTab, setActiveTab }: {
 
             <TabsContent
               value="each-other"
+              inert={activeTab !== 'each-other'}
               forceMount
               className="transition-opacity duration-150 ease-out reduced-motion-instant data-[state=inactive]:opacity-0 data-[state=inactive]:pointer-events-none"
             >
               {colors.length >= 2 && (
                 <div className="flex justify-center">
-                  <table className="border-collapse">
+                  <table aria-label="contrast between palette colors" className="border-collapse">
                     <thead>
                       <tr>
                         <td />
                         {colors.map((color, j) => (
-                          <td key={j} className="px-2 pb-2 text-center">
+                          <th scope="col" key={j} className="px-2 pb-2 text-center">
+                            <span className="sr-only">{color}</span>
                             <span
                               className="cvd-color size-6 rounded-full border border-border/50 inline-block"
                               style={{ backgroundColor: color }}
                             />
-                          </td>
+                          </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {colors.map((rowColor, i) => (
                         <tr key={i}>
-                          <td className="pr-2 py-1">
+                          <th scope="row" className="pr-2 py-1">
+                            <span className="sr-only">{rowColor}</span>
                             <span
                               className="cvd-color size-6 rounded-full border border-border/50 inline-block"
                               style={{ backgroundColor: rowColor }}
                             />
-                          </td>
+                          </th>
                           {colors.map((_, j) => {
                             if (i === j) {
                               return (

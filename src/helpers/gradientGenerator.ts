@@ -206,3 +206,20 @@ export function generateGradientTailwind(
     warning: `tailwind only supports 3 color stops (from/via/to). showing stops 1, ${Math.floor(stops.length / 2) + 1}, and ${stops.length} of ${stops.length}.`,
   }
 }
+
+/** Keyboard activation adds in the widest gap, respecting the two-percent stop spacing. */
+export function nextStopPosition(stops: Pick<GradientStop, 'position'>[]): number | null {
+  const positions = stops.map(stop => stop.position).sort((a, b) => a - b)
+  let best: number | null = null
+  let clearance = 1
+  for (let i = 0; i <= positions.length; i++) {
+    const left = positions[i - 1] ?? -2
+    const right = positions[i] ?? 102
+    const midpoint = Math.floor((left + right) / 2)
+    if (midpoint - left > clearance) {
+      clearance = midpoint - left
+      best = midpoint
+    }
+  }
+  return best
+}

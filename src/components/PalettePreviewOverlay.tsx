@@ -348,6 +348,7 @@ function UIElementsMode({ palette, roles, colors, onRolesChange }: {
             <button
               key={font.id}
               type="button"
+              aria-pressed={fontId === font.id}
               onClick={() => setFontId(font.id)}
               className={[
                 'font-mono text-xs px-2 py-1 rounded transition-colors lowercase',
@@ -398,16 +399,19 @@ function UIElementsMode({ palette, roles, colors, onRolesChange }: {
 // ---------------------------------------------------------------------------
 
 function EditableText({
+  label,
   value,
   onChange,
   className,
   style,
 }: {
+  label: string
   value: string
   onChange: (v: string) => void
   className: string
   style: React.CSSProperties
 }) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -419,10 +423,16 @@ function EditableText({
     return (
       <input
         ref={inputRef}
+        aria-label={label}
         value={value}
         onChange={e => onChange(e.target.value)}
         onBlur={() => setEditing(false)}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') setEditing(false) }}
+        onKeyDown={event => {
+          if (event.key !== 'Enter' && event.key !== 'Escape') return
+          event.stopPropagation()
+          setEditing(false)
+          requestAnimationFrame(() => buttonRef.current?.focus())
+        }}
         onClick={e => e.stopPropagation()}
         className={className + ' bg-transparent border-none outline-none caret-current text-center w-full'}
         style={style}
@@ -431,7 +441,10 @@ function EditableText({
   }
 
   return (
-    <span
+    <button
+      type="button"
+      ref={buttonRef}
+      aria-label={`edit ${label} ${value}`}
       className={[
         className,
         'cursor-text relative',
@@ -442,7 +455,7 @@ function EditableText({
       onClick={e => { e.stopPropagation(); setEditing(true) }}
     >
       {value}
-    </span>
+    </button>
   )
 }
 
@@ -481,9 +494,21 @@ function RoleSwatchPicker({
   const selectedColor = palette[selectedIndex] ?? '#888'
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      onKeyDown={event => {
+        if (open && event.key === 'Escape') {
+          event.stopPropagation()
+          setOpen(false)
+          containerRef.current?.querySelector('button')?.focus()
+        }
+      }}
+    >
       <button
         type="button"
+        aria-expanded={open}
+        aria-label={`${label} color ${selectedColor}`}
         onClick={() => setOpen(v => !v)}
         className={[
           'flex items-center gap-1.5 px-2 py-1 rounded-md transition-colors',
@@ -511,7 +536,12 @@ function RoleSwatchPicker({
               <button
                 key={i}
                 type="button"
-                onClick={() => { onSelect(i); setOpen(false) }}
+                aria-pressed={i === selectedIndex}
+                onClick={() => {
+                  onSelect(i)
+                  setOpen(false)
+                  containerRef.current?.querySelector('button')?.focus()
+                }}
                 className={[
                   'size-6 rounded transition-all duration-100 reduced-motion-instant reduced-motion-no-transform',
                   i === selectedIndex
@@ -544,10 +574,10 @@ type TitleLayoutProps = {
 function TitleHero({ heading, subtitle, onHeadingChange, onSubtitleChange, colors }: TitleLayoutProps) {
   return (
     <div className="w-full h-full flex flex-col justify-center gap-6 px-20 py-16" style={{ backgroundColor: colors.bg }}>
-      <EditableText value={heading} onChange={onHeadingChange}
+      <EditableText label="headline" value={heading} onChange={onHeadingChange}
         className="font-mono text-8xl font-bold tracking-tight leading-none"
         style={{ color: colors.heading }} />
-      <EditableText value={subtitle} onChange={onSubtitleChange}
+      <EditableText label="subtitle" value={subtitle} onChange={onSubtitleChange}
         className="font-mono text-2xl tracking-[0.2em] uppercase"
         style={{ color: colors.accent }} />
       <p className="font-mono text-base leading-relaxed max-w-lg"
@@ -589,12 +619,12 @@ function TitleEditorial({ heading, subtitle, onHeadingChange, onSubtitleChange, 
         </span>
 
         {/* Headline */}
-        <EditableText value={heading} onChange={onHeadingChange}
+        <EditableText label="headline" value={heading} onChange={onHeadingChange}
           className="font-mono text-6xl font-bold leading-tight shrink-0"
           style={{ color: colors.heading }} />
 
         {/* Deck */}
-        <EditableText value={subtitle} onChange={onSubtitleChange}
+        <EditableText label="subtitle" value={subtitle} onChange={onSubtitleChange}
           className="font-mono text-xl leading-relaxed max-w-2xl shrink-0"
           style={{ color: colors.accent }} />
 
@@ -635,14 +665,14 @@ function TitlePoster({ heading, subtitle, onHeadingChange, onSubtitleChange, col
     <div className="w-full h-full flex flex-col" style={{ backgroundColor: colors.bg }}>
       {/* Main display area */}
       <div className="flex-1 flex items-center pl-16 pr-8 overflow-hidden">
-        <EditableText value={heading} onChange={onHeadingChange}
+        <EditableText label="headline" value={heading} onChange={onHeadingChange}
           className="font-mono font-black leading-none w-full"
           style={{ color: colors.heading, fontSize: 'clamp(5rem, 18vw, 16rem)' }} />
       </div>
       {/* Bottom accent strip */}
       <div className="shrink-0 flex items-center justify-between px-8 py-5"
         style={{ backgroundColor: colors.accent }}>
-        <EditableText value={subtitle} onChange={onSubtitleChange}
+        <EditableText label="subtitle" value={subtitle} onChange={onSubtitleChange}
           className="font-mono text-xl font-semibold tracking-widest uppercase"
           style={{ color: colors.bg }} />
         <p className="font-mono text-xs tracking-wider" style={{ color: colors.bg, opacity: 0.75 }}>
@@ -745,6 +775,7 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
     <motion.div
       ref={overlayRef}
       role="dialog"
+      data-preview-overlay=""
       aria-modal="true"
       aria-label="palette preview"
       tabIndex={-1}
@@ -766,6 +797,7 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
                 key={m.id}
                 variant={mode === m.id ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={mode === m.id}
                 onClick={() => setMode(m.id)}
                 className="lowercase font-mono"
               >
@@ -786,6 +818,7 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
                     key={l.id}
                     variant={titleLayout === l.id ? 'default' : 'outline'}
                     size="sm"
+                    aria-pressed={titleLayout === l.id}
                     onClick={() => setTitleLayout(l.id)}
                     className="lowercase font-mono"
                   >

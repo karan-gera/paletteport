@@ -68,6 +68,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
   const [editValue, setEditValue] = useState('')
   const [editInvalid, setEditInvalid] = useState(false)
   const [showColorPicker, setShowColorPicker] = useState(false)
+  const editButtonRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const names = useSyncExternalStore(subscribeNames, () => nameDatabase)
@@ -91,25 +92,29 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
 
   const handleEditChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6)
+    setEditInvalid(false)
     setEditValue(v)
   }
 
   const handleConfirm = () => {
     if (editValue.length === 6) {
+      editButtonRef.current?.focus()
       onEditSave('#' + editValue.toLowerCase())
     } else {
       setEditInvalid(true)
-      setTimeout(() => setEditInvalid(false), 600)
+      inputRef.current?.focus()
     }
+  }
+
+  const cancelEdit = () => {
+    editButtonRef.current?.focus()
+    onEditCancel()
   }
 
   const handleEditKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault()
       handleConfirm()
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      onEditCancel()
     }
   }
 
@@ -140,6 +145,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
               boxShadow: showSwapHoverRing ? `0 0 0 3px ${BLUEPRINT_COLOR}40` : undefined,
             }}
             aria-label={swapMode ? `select color ${color} to rearrange` : `${isLocked ? 'unlock' : 'lock'} color ${color}`}
+            aria-pressed={swapMode ? isSwapSelected : undefined}
             data-palette-control="circle"
             onClick={handleCircleClick}
             onMouseEnter={() => setIsHovered(true)}
@@ -165,7 +171,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                 transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
                 className="flex items-center gap-1.5"
               >
-              <Button data-tip="edit" variant="ghost" size="icon-sm" onClick={onEditStart} aria-label={`edit color ${color}`} data-palette-control="edit">
+              <Button ref={editButtonRef} data-tip="edit" variant="ghost" size="icon-sm" onClick={onEditStart} aria-label={`edit color ${color}`} data-palette-control="edit">
                 <Pencil className="size-4" />
               </Button>
 
@@ -205,15 +211,21 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
           layout={!prefersReducedMotion}
           transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
           className="relative flex items-center justify-center"
-          onBlur={(event) => {
-            if (event.target !== inputRef.current && !event.target.matches('[data-surface-retry]')) return
+          onBlur={event => {
+            if (!isEditing) return
             const editor = event.currentTarget
             requestAnimationFrame(() => {
+              if (!editor.contains(inputRef.current)) return
               const active = document.activeElement
-              if (active === inputRef.current || active?.closest('[data-slot="popover-content"]')) return
-              if (editor.contains(active) && active?.matches('[data-surface-retry]')) return
-              onEditCancel()
+              if (!editor.contains(active) && !active?.closest('[data-color-picker]')) onEditCancel()
             })
+          }}
+          onKeyDown={event => {
+            if (isEditing && event.key === 'Escape' && !showColorPicker && !event.defaultPrevented) {
+              event.preventDefault()
+              event.stopPropagation()
+              cancelEdit()
+            }
           }}
         >
           {isEditing && (
@@ -254,6 +266,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
           }`}>
             {isEditing ? (
               <>
+                <span role="alert" className="sr-only">{editInvalid ? 'enter six hex digits' : ''}</span>
                 <span className="font-mono text-xs text-muted-foreground">#</span>
                 <input
                   ref={inputRef}
@@ -261,6 +274,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                   value={editValue}
                   onChange={handleEditChange}
                   onKeyDown={handleEditKeyDown}
+                  aria-invalid={editInvalid}
                   aria-label={`hex value for ${color}`}
                   className="font-mono text-xs text-muted-foreground uppercase bg-transparent outline-none w-[6ch] p-0 border-0"
                   maxLength={6}
@@ -276,7 +290,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={onEditCancel}
+                onClick={cancelEdit}
                 aria-label="cancel color edit"
                 className="text-muted-foreground hover:text-destructive transition-colors p-0.5 cursor-pointer"
               >

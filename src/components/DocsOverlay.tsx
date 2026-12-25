@@ -36,6 +36,9 @@ const CHANGELOG = [
       'failed saves keep your draft open for retry',
       'the workspace opens even when browser storage is unavailable',
       'image extraction runs in a worker and can be cancelled',
+      'keyboard controls now reach gradient stops, image swatches and preview text',
+      'color editing keeps focus through picker, save and cancel actions',
+      'contrast results scroll into view after loading',
       'after a successful online setup, the workspace can reopen offline',
     ],
   },
@@ -831,6 +834,9 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               in edit mode, a <Pipette className="size-3 inline" /> pipette appears on chromium. click to replace the color with a screen pick.
             </p>
             <p>
+              from the hex field, press <Kbd>shift</Kbd> + <Kbd>tab</Kbd> to reach the picker button. press <Kbd>enter</Kbd> to open it, then tab to a slider and adjust with the arrow keys. <Kbd>esc</Kbd> closes the picker.
+            </p>
+            <p>
               toolbar picker disabled at 10 colors.
             </p>
           </div>
@@ -1477,10 +1483,10 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               the horizontal bar below the gradient preview is the stop bar. each colored handle is a stop — a point in the gradient with a fixed position and color.
             </p>
             <ul className="list-disc list-inside space-y-1 text-[13px]">
-              <li><strong className="text-foreground font-medium">add a stop</strong> — click any empty area on the bar</li>
-              <li><strong className="text-foreground font-medium">move a stop</strong> — drag its handle left or right</li>
-              <li><strong className="text-foreground font-medium">remove a stop</strong> — click the handle to select it, then click the remove button (minimum 2 stops)</li>
-              <li><strong className="text-foreground font-medium">change color</strong> — click a handle to select it, then pick a color from the panel below</li>
+              <li><strong className="text-foreground font-medium">add a stop</strong> — click any empty area on the bar or focus the bar and press <Kbd>enter</Kbd> to add in the widest gap</li>
+              <li><strong className="text-foreground font-medium">move a stop</strong> — drag its handle or focus it and press <Kbd>←</Kbd> or <Kbd>→</Kbd> to move by one percent</li>
+              <li><strong className="text-foreground font-medium">remove a stop</strong> — use the remove button immediately before the handle in tab order (minimum 2 stops)</li>
+              <li><strong className="text-foreground font-medium">change color</strong> — activate a handle and pick a color. press <Kbd>esc</Kbd> to return to the handle</li>
             </ul>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">palette-linked vs custom stops</h3>
@@ -1548,7 +1554,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               <li><strong className="text-foreground font-medium">editorial</strong> — blog/article flow with drop cap and body text block</li>
               <li><strong className="text-foreground font-medium">poster</strong> — giant centered display type spanning the full width</li>
             </ul>
-            <p>click the headline or subtitle to edit the text inline. color role pickers in the top bar control heading, body, background, and accent colors drawn from the palette.</p>
+            <p>click the headline or subtitle or focus it and press <Kbd>enter</Kbd> to edit the text inline. color role pickers in the top bar control heading, body, background, and accent colors drawn from the palette.</p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">ui elements</h3>
             <p>
@@ -1578,7 +1584,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             <p>drag-and-drop an image onto the canvas, or click the upload area to browse. png, jpg, gif, and webp are supported. the canvas scales the image down before sampling.</p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">selecting colors</h3>
-            <p>extracted swatches appear below the image. click a swatch to toggle its selection. click and drag across multiple swatches to batch-toggle a range.</p>
+            <p>extracted swatches appear below the image. click a swatch or focus it and press <Kbd>space</Kbd> to toggle its selection. click and drag across multiple swatches to batch-toggle a range.</p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">adding to palette</h3>
             <p>

@@ -200,6 +200,31 @@ describe('useKeyboardShortcuts', () => {
     expect(config.onEscape).toHaveBeenCalledOnce()
   })
 
+  it('preserves native button activation, menu typeahead and modal keystrokes', () => {
+    const config = renderShortcuts()
+    const container = document.createElement('div')
+    const button = document.createElement('button')
+    document.body.append(container)
+    container.append(button)
+    try {
+      expect(fireEvent.keyDown(button, { key: ' ' })).toBe(true)
+      fireEvent.keyDown(button, { key: 'a', isComposing: true })
+      container.setAttribute('role', 'menu')
+      fireEvent.keyDown(button, { key: 'a' })
+      container.setAttribute('role', 'dialog')
+      fireEvent.keyDown(button, { key: 'f' })
+      fireEvent.keyDown(button, { key: 'm' })
+      expect(config.onAddColor).not.toHaveBeenCalled()
+      expect(config.onTogglePreview).not.toHaveBeenCalled()
+      expect(config.onToggleSwapMode).not.toHaveBeenCalled()
+      container.setAttribute('aria-busy', 'true')
+      fireEvent.keyDown(button, { key: 'Escape' })
+      expect(config.onEscape).toHaveBeenCalledOnce()
+    } finally {
+      container.remove()
+    }
+  })
+
   it('ignores typing targets except for escape', () => {
     const config = renderShortcuts()
     const input = document.createElement('input')

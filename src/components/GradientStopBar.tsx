@@ -1,8 +1,9 @@
 import { useRef, useCallback } from 'react'
 import { X } from 'lucide-react'
-import { type GradientStop } from '@/helpers/gradientGenerator'
+import { nextStopPosition, type GradientStop } from '@/helpers/gradientGenerator'
 
 type GradientStopBarProps = {
+  canAdd: boolean
   stops: GradientStop[]
   selectedStopId: string | null
   onAddStop: (position: number) => void
@@ -14,6 +15,7 @@ type GradientStopBarProps = {
 
 export default function GradientStopBar({
   stops,
+  canAdd,
   selectedStopId,
   onAddStop,
   onMoveStop,
@@ -21,7 +23,7 @@ export default function GradientStopBar({
   onSelectStop,
   onDragStart,
 }: GradientStopBarProps) {
-  const barRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLButtonElement>(null)
   const draggingRef = useRef<{ id: string; startX: number; startPos: number } | null>(null)
   // Tracks whether the pointer moved enough to count as a drag (vs. a click)
   const didDragRef = useRef(false)
@@ -37,13 +39,19 @@ export default function GradientStopBar({
 
   // Click on the bar background → add stop
   const handleBarClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      // Only trigger if the click target is the bar or gradient preview (not a handle)
-      if ((e.target as HTMLElement).closest('[data-stop-handle]')) return
-      const position = clientXToPosition(e.clientX)
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (e.detail !== 0) {
+        onAddStop(clientXToPosition(e.clientX))
+        return
+      }
+      const position = nextStopPosition(stops)
+      if (position === null) return
       onAddStop(position)
+      requestAnimationFrame(() => {
+        barRef.current?.parentElement?.querySelector<HTMLElement>(`[data-stop-position="${position}"]`)?.focus()
+      })
     },
-    [clientXToPosition, onAddStop],
+    [clientXToPosition, onAddStop, stops],
   )
 
   // Pointer events for dragging a stop handle
@@ -91,9 +99,12 @@ export default function GradientStopBar({
   return (
     <div className="w-full select-none">
       {/* Gradient preview bar — clickable to add stops */}
-      <div
+      <button
+        type="button"
         ref={barRef}
-        className="cvd-color relative w-full h-10 rounded-lg cursor-crosshair"
+        disabled={!canAdd || nextStopPosition(stops) === null}
+        aria-label="add gradient stop"
+        className="cvd-color block relative w-full h-10 rounded-lg cursor-crosshair"
         style={{ background: barGradient }}
         onClick={handleBarClick}
       />
@@ -115,17 +126,20 @@ export default function GradientStopBar({
                   'absolute top-10 left-1/2 -translate-x-1/2',
                   'w-4 h-4 rounded-full flex items-center justify-center',
                   'bg-background border border-border text-foreground',
-                  'opacity-0 group-hover:opacity-100 transition-opacity duration-150',
+                  'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 reduced-motion-instant',
                   canRemove
                     ? 'cursor-pointer hover:bg-destructive hover:text-destructive-foreground hover:border-destructive'
                     : 'cursor-not-allowed opacity-30',
                 ].join(' ')}
                 onClick={e => {
                   e.stopPropagation()
-                  if (canRemove) onRemoveStop(stop.id)
+                  if (canRemove) {
+                    barRef.current?.focus()
+                    onRemoveStop(stop.id)
+                  }
                 }}
-                tabIndex={-1}
-                aria-label="remove stop"
+                disabled={!canRemove}
+                aria-label={`remove stop at ${stop.position}%`}
               >
                 <X size={8} strokeWidth={2.5} />
               </button>
@@ -133,6 +147,15 @@ export default function GradientStopBar({
               {/* The draggable handle */}
               <button
                 data-stop-handle
+                data-stop-position={stop.position}
+                aria-expanded={isSelected}
+                aria-haspopup="dialog"
+                onKeyDown={event => {
+                  if (event.altKey || event.metaKey || event.ctrlKey) return
+                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                  event.preventDefault()
+                  onMoveStop(stop.id, stop.position + (event.key === 'ArrowLeft' ? -1 : 1))
+                }}
                 className={[
                   'cvd-color w-4 h-6 rounded-sm border-2 cursor-grab active:cursor-grabbing',
                   'transition-all duration-100 reduced-motion-instant reduced-motion-no-transform touch-none',
@@ -147,9 +170,9 @@ export default function GradientStopBar({
                 onPointerCancel={handlePointerUp}
                 onClick={e => {
                   e.stopPropagation()
-                  if (!didDragRef.current) onSelectStop(stop.id)
+                  if (e.detail === 0 || !didDragRef.current) onSelectStop(stop.id)
                 }}
-                aria-label={`color stop at ${stop.position}%`}
+                aria-label={`color stop at ${stop.position}%, ${stop.hex}`}
               />
 
               {/* Position label — shows on selected */}
