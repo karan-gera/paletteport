@@ -30,3 +30,8 @@ Browser storage has no transaction across keys. Combined imports and collection 
 - Production build passed. Lint reported only the existing CircleWipeOverlay dependency warning.
 - Full Vitest coverage with two workers passed with 596 tests and four todos. Overall statement coverage was 90.14% and branch coverage was 84.10%. Storage reached 93.85% statements and 91.13% branches.
 - The existing isolated Chromium storage scenarios passed against the dev server for palette quota, collection quota, full storage and blocked access. Timed production budgets remain with combined verification and CI.
+
+## Review follow-up
+
+- Keyboard events now belong to the focusable saved palettes region. Child buttons keep native activation. The isolated Chromium regression in `scripts/library-keyboard-check.mjs` reached the region with Tab, moved both directions, loaded the second palette, activated the first edit button independently, and deleted the selected second palette.
+- Legacy and imported three-digit hex values expand to six digits before rendering or sharing. The original storage text remains available for raw backup. The focused suite passed 88 tests including RGB and URL round trips. The original recovery smoke passed again.

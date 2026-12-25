@@ -33,7 +33,10 @@ function palette(value: unknown): SavedPalette | null {
     || !Array.isArray(p.colors) || !p.colors.every(c => typeof c === 'string' && /^#(?:[a-f0-9]{3}){1,2}$/i.test(c))
     || (p.collection !== undefined && typeof p.collection !== 'string')
     || (p.tags !== undefined && (!Array.isArray(p.tags) || !p.tags.every(t => typeof t === 'string')))) return null
-  return { ...p, tags: p.tags ?? [] }
+  const colors = p.colors.map(color => color.length === 4
+    ? '#' + color.slice(1).replace(/./g, '$&$&').toLowerCase()
+    : color)
+  return { ...p, colors, tags: p.tags ?? [] }
 }
 
 function collection(value: unknown): PaletteCollection | null {

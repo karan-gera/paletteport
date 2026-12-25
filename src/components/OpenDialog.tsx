@@ -86,7 +86,6 @@ export default function OpenDialog({
   const [editCollection, setEditCollection] = useState<string>('')
 
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   // Scroll indicators
@@ -141,29 +140,29 @@ export default function OpenDialog({
     }, 200)
   }, [onRemove, prefersReducedMotion, storageError])
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (issue || showNotification || editingId || creatingCollection || renamingCollection || pendingDeleteCollection) return
-      const active = document.activeElement
-      if (active instanceof HTMLButtonElement || active === searchRef.current) return
-      if (active instanceof HTMLInputElement || active instanceof HTMLSelectElement || active?.closest('[data-tag-pill-input]')) return
-
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setSelectedIndex((i) => Math.max(0, i - 1))
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setSelectedIndex((i) => Math.min(filtered.length - 1, i + 1))
-      } else if (e.key === 'Enter') {
-        e.preventDefault()
-        if (filtered[selectedIndex]) onSelect(filtered[selectedIndex].id)
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (filtered[selectedIndex]) handleDelete(filtered[selectedIndex].id)
-      }
+  const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || !filtered.length || editingId || pendingDeleteCollection || showNotification) return
+    const selected = filtered[selectedIndex]
+    switch (event.key) {
+      case 'ArrowUp':
+        event.preventDefault()
+        setSelectedIndex(i => Math.max(0, i - 1))
+        break
+      case 'ArrowDown':
+        event.preventDefault()
+        setSelectedIndex(i => Math.min(filtered.length - 1, i + 1))
+        break
+      case 'Enter':
+        event.preventDefault()
+        if (selected) onSelect(selected.id)
+        break
+      case 'Delete':
+      case 'Backspace':
+        event.preventDefault()
+        if (selected && !event.repeat) handleDelete(selected.id)
+        break
     }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [issue, filtered, selectedIndex, showNotification, editingId, creatingCollection, renamingCollection, pendingDeleteCollection, handleDelete, onSelect])
+  }
 
   // Scroll selected into view
   useEffect(() => {
@@ -315,7 +314,6 @@ export default function OpenDialog({
           {/* Search */}
           <div className="relative">
             <Input
-              ref={searchRef}
               aria-label="search palettes"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -502,9 +500,16 @@ export default function OpenDialog({
 
               <div
                 ref={listRef}
+                role="region"
+                aria-label="saved palettes"
+                tabIndex={filtered.length ? 0 : -1}
+                onKeyDown={handleListKeyDown}
                 onScroll={updateScrollIndicators}
-                className="max-h-[40vh] overflow-y-auto scrollbar-none -mx-2 px-2 py-1"
+                className="max-h-[40vh] overflow-y-auto scrollbar-none -mx-2 px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
               >
+                <span className="sr-only" aria-live="polite">
+                  {filtered[selectedIndex] && `selected ${filtered[selectedIndex].name}, ${selectedIndex + 1} of ${filtered.length}`}
+                </span>
                 <AnimatePresence mode={prefersReducedMotion ? 'sync' : 'popLayout'} initial={false}>
                   {filtered.length === 0 ? (
                     <motion.p
@@ -531,7 +536,7 @@ export default function OpenDialog({
                         opacity: { duration: 0.15 },
                         scale: { duration: 0.15 },
                       }}
-                      onClick={() => { setSelectedIndex(index); if (editingId !== p.id) cancelEdit() }}
+                      onClick={() => { listRef.current?.focus({ preventScroll: true }); setSelectedIndex(index); if (editingId !== p.id) cancelEdit() }}
                       className={`rounded-md border bg-card cursor-pointer mb-2 last:mb-0 ${
                         index === selectedIndex
                           ? 'ring-2 ring-ring border-ring'

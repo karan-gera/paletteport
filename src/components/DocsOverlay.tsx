@@ -33,8 +33,8 @@ const CHANGELOG = [
     version: __APP_VERSION__,
     title: 'workspace reliability',
     items: [
-      'open offers a raw backup and confirmed reset for damaged library records',
       'failed saves keep your draft open for retry',
+      'open offers a raw backup and confirmed reset for damaged library records',
       'the workspace opens even when browser storage is unavailable',
       'image extraction runs in a worker and can be cancelled',
       'after a successful online setup, the workspace can reopen offline',
@@ -1089,7 +1089,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
           <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
             <h3 className="text-sm font-medium text-foreground lowercase">opening</h3>
             <p>
-              <Kbd>O</Kbd> shows saved palettes with names, timestamps, and swatches.
+              <Kbd>O</Kbd> shows saved palettes with names, timestamps, and swatches. press <Kbd>tab</Kbd> until the list has focus to use the shortcuts below.
             </p>
           </div>
 

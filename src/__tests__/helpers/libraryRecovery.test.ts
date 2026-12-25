@@ -1,3 +1,5 @@
+import { hexToRgb } from '@/helpers/colorTheory'
+import { decodePaletteFromUrl, encodePaletteToUrl } from '@/helpers/urlShare'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   getSavedPalettes, savePalette, removePalette, updatePalette, setAllPalettes,
@@ -129,4 +131,24 @@ it('downloads only the affected raw text without normalizing it or writing to st
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:raw')
     expect(localStorage.getItem(collections)).toBe(raw)
   } finally { vi.unstubAllGlobals() }
+})
+
+it('expands legacy and imported shorthand for rgb conversion and share links without rewriting the source', async () => {
+  const legacy = { ...good, colors: ['#fff', '#A3f', '#123456'] }
+  const raw = JSON.stringify([legacy])
+  localStorage.setItem(saved, raw)
+  const file = new File([JSON.stringify({ version: '1.0', palettes: [legacy] })], 'legacy.json')
+  const imported = await importPalettesFromFile(file)
+  const originalUrl = window.location.href
+  try {
+    for (const { colors } of [getSavedPalettes()[0], imported.palettes[0]]) {
+      expect(colors).toEqual(['#ffffff', '#aa33ff', '#123456'])
+      expect(hexToRgb(colors[0])).toEqual({ r: 255, g: 255, b: 255 })
+      window.history.replaceState({}, '', encodePaletteToUrl(colors, [true, false, true]))
+      expect(decodePaletteFromUrl()).toEqual({ colors, lockedStates: [true, false, true] })
+    }
+  } finally { window.history.replaceState({}, '', originalUrl) }
+  expect(localStorage.getItem(saved)).toBe(raw)
+  localStorage.setItem(saved, JSON.stringify([legacy, null]))
+  expect(damage().raw).toBe(JSON.stringify([legacy, null]))
 })
