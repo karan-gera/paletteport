@@ -39,11 +39,15 @@ describe('encodePaletteToUrl', () => {
     expect(result).not.toMatch(/#[0-9a-f]{6}/)
   })
 
-  it('omits locked param when all are unlocked', async () => {
+  it('omits locked for an all-unlocked palette, so the link reopens with every color locked', async () => {
     setupLocation('https://example.com/')
-    const { encodePaletteToUrl } = await import('@/helpers/urlShare')
-    const result = encodePaletteToUrl(['#ff5733'], [false])
-    expect(result).not.toContain('locked')
+    const { encodePaletteToUrl, decodePaletteFromUrl } = await import('@/helpers/urlShare')
+    const colors = ['#ff5733', '#3498db']
+    const result = encodePaletteToUrl(colors, [false, false])
+    expect(new URL(result).searchParams.has('locked')).toBe(false)
+
+    setupLocation(result)
+    expect(decodePaletteFromUrl()).toEqual({ colors, lockedStates: [true, true] })
   })
 
   it('includes locked param when any color is locked', async () => {
@@ -146,7 +150,7 @@ describe('clearUrlParams', () => {
 describe('copyShareUrl', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('copies a link that restores the colors and locks on the same path', async () => {
+  it('copies a link that restores colors and mixed lock states on the same path', async () => {
     setupLocation('https://example.org/editor/?colors=000000')
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })

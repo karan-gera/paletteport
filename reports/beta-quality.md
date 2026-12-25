@@ -17,7 +17,8 @@ The full suite passed under `npm run test:coverage -- --maxWorkers=2`. The 24 ad
 - Rearranging handles index zero, deselection, clearing the selection after a swap and exit with a pending selection.
 - Preset cycling starts from an unmatched palette, advances and wraps with lock confirmation. Inactive rerolls and unknown presets leave the palette alone.
 - Gradient edits survive remount after an idle save or immediate page unload. Portrait PNG export covers stop placement, dimensions and encoder failure.
-- Sharing restores the original path, colors and lock states. Browser API tests cover clipboard denial, missing or cancelled native picking and text and binary downloads.
+- Shared links preserve the path, colors and mixed lock states. If all colors are unlocked, the link omits the `locked` parameter and reopens with every color locked.
+- Browser API tests cover clipboard denial, missing or cancelled native picking and text and binary downloads.
 - Replacement notifications receive their full display time. Repeated dismissal keeps help closed.
 
 The browser API unit tests use doubles. They do not validate native chooser UI, OS clipboard access or PNG pixels. An isolated Playwright Chromium session against `npm run dev` loaded a two-color link, verified mixed lock states, reversed the swatches and saved a new hex value.
