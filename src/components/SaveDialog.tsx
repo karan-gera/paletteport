@@ -30,6 +30,7 @@ const HINTS = [
 ]
 
 export default function SaveDialog({ defaultName, existingTags, collections, onCancel, onSave, onCollectionsUpdated }: SaveDialogProps) {
+  const [error, setError] = useState('')
   const [nameValue, setNameValue] = useState(defaultName ?? '')
   const [tags, setTags] = useState<string[]>([])
   const [collection, setCollection] = useState<string>('')
@@ -37,8 +38,28 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
   const [newCollectionName, setNewCollectionName] = useState('')
 
   const handleSave = useCallback(() => {
-    onSave(nameValue || undefined, tags.length > 0 ? tags : undefined, collection || undefined)
+    try {
+      onSave(nameValue || undefined, tags.length > 0 ? tags : undefined, collection || undefined)
+    } catch {
+      setError('palette not saved. check browser storage and try again.')
+    }
   }, [nameValue, tags, collection, onSave])
+
+  const createCollection = () => {
+    const name = newCollectionName.trim()
+    if (name) {
+      try {
+        if (saveCollection(name)) onCollectionsUpdated()
+        setCollection(name)
+        setError('')
+      } catch {
+        setError('collection not saved. check browser storage and try again.')
+        return
+      }
+    }
+    setCreatingCollection(false)
+    setNewCollectionName('')
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -64,6 +85,7 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
             name and organize this palette before saving it.
           </DialogDescription>
         </DialogHeader>
+        {error && <p role="alert">{error}</p>}
         <div className="grid gap-4 py-2">
           <div className="grid gap-2">
             <label htmlFor="save-palette-name" className="text-sm font-mono lowercase">name</label>
@@ -124,16 +146,7 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
                     if (e.key === 'Enter') {
                       e.preventDefault()
                       e.stopPropagation()
-                      const name = newCollectionName.trim()
-                      if (name) {
-                        const result = saveCollection(name)
-                        if (result) {
-                          onCollectionsUpdated()
-                          setCollection(name)
-                        }
-                      }
-                      setCreatingCollection(false)
-                      setNewCollectionName('')
+                      createCollection()
                     }
                     if (e.key === 'Escape') {
                       e.stopPropagation()
@@ -141,18 +154,7 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
                       setNewCollectionName('')
                     }
                   }}
-                  onBlur={() => {
-                    const name = newCollectionName.trim()
-                    if (name) {
-                      const result = saveCollection(name)
-                      if (result) {
-                        onCollectionsUpdated()
-                        setCollection(name)
-                      }
-                    }
-                    setCreatingCollection(false)
-                    setNewCollectionName('')
-                  }}
+                  onBlur={createCollection}
                   placeholder="collection name"
                   className="font-mono text-sm h-9"
                   autoFocus

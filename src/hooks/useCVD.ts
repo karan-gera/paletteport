@@ -1,3 +1,4 @@
+import { preferences } from '@/helpers/preferences'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
@@ -23,7 +24,7 @@ export function isValidCVD(value: string | null): value is CVDType {
 function getInitialCVD(): CVDType {
   if (typeof window === 'undefined') return 'normal'
   
-  const stored = localStorage.getItem(STORAGE_KEY)
+  const stored = preferences.getItem(STORAGE_KEY)
   if (isValidCVD(stored)) {
     return stored
   }
@@ -48,7 +49,7 @@ export function useCVD() {
 
   const applyCVD = useCallback((newCVD: CVDType) => {
     setCVDState(newCVD)
-    localStorage.setItem(STORAGE_KEY, newCVD)
+    preferences.setItem(STORAGE_KEY, newCVD)
     applyDataAttribute(newCVD)
   }, [])
 

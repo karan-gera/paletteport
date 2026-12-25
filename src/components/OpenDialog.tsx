@@ -148,20 +148,25 @@ export default function OpenDialog({
   const tagFilterKey = activeTagFilters.join(',')
   useEffect(() => { setSelectedIndex(0) }, [search, activeCollection, tagFilterKey])
 
+  const storageError = useCallback(() => {
+    setNotificationMessage('could not access saved palettes. check browser storage and retry.')
+    setShowNotification(true)
+  }, [])
+
   const handleDelete = useCallback((id: string) => {
     if (prefersReducedMotion) {
-      onRemove(id)
+      try { onRemove(id) } catch { storageError(); return }
       setSelectedIndex((i) => Math.max(0, i > 0 ? i - 1 : 0))
       return
     }
 
     setFading((prev) => ({ ...prev, [id]: true }))
     setTimeout(() => {
-      onRemove(id)
       setFading((prev) => { const next = { ...prev }; delete next[id]; return next })
+      try { onRemove(id) } catch { storageError(); return }
       setSelectedIndex((i) => Math.max(0, i > 0 ? i - 1 : 0))
     }, 200)
-  }, [onRemove, prefersReducedMotion])
+  }, [onRemove, prefersReducedMotion, storageError])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -202,7 +207,7 @@ export default function OpenDialog({
     return () => clearTimeout(timer)
   }, [filtered.length, updateScrollIndicators])
 
-  const handleExportAll = () => { exportAllPalettes() }
+  const handleExportAll = () => { try { exportAllPalettes() } catch { storageError() } }
   const handleImportClick = () => { fileInputRef.current?.click() }
 
   const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -234,11 +239,13 @@ export default function OpenDialog({
   }
 
   const commitEdit = (id: string) => {
-    updatePalette(id, {
-      ...(editName.trim() ? { name: editName.trim() } : {}),
-      tags: editTags,
-      collection: editCollection || undefined,
-    })
+    try {
+      updatePalette(id, {
+        ...(editName.trim() ? { name: editName.trim() } : {}),
+        tags: editTags,
+        collection: editCollection || undefined,
+      })
+    } catch { storageError(); return }
     onPalettesUpdated()
     setEditingId(null)
   }
@@ -249,13 +256,15 @@ export default function OpenDialog({
   const commitNewCollection = () => {
     const name = newCollectionName.trim()
     if (name) {
-      const result = saveCollection(name)
-      if (result) {
-        onCollectionsUpdated()
-      } else {
-        setNotificationMessage(`collection "${name}" already exists`)
-        setShowNotification(true)
-      }
+      try {
+        const result = saveCollection(name)
+        if (result) {
+          onCollectionsUpdated()
+        } else {
+          setNotificationMessage(`collection "${name}" already exists`)
+          setShowNotification(true)
+        }
+      } catch { storageError(); return }
     }
     setCreatingCollection(false)
     setNewCollectionName('')
@@ -264,15 +273,17 @@ export default function OpenDialog({
   const commitRename = (oldName: string) => {
     const newName = renameValue.trim()
     if (newName && newName !== oldName) {
-      const ok = renameCollection(oldName, newName)
-      if (ok) {
-        onCollectionsUpdated()
-        onPalettesUpdated()
-        if (activeCollection === oldName) setActiveCollection(newName)
-      } else {
-        setNotificationMessage(`collection "${newName}" already exists`)
-        setShowNotification(true)
-      }
+      try {
+        const ok = renameCollection(oldName, newName)
+        if (ok) {
+          onCollectionsUpdated()
+          onPalettesUpdated()
+          if (activeCollection === oldName) setActiveCollection(newName)
+        } else {
+          setNotificationMessage(`collection "${newName}" already exists`)
+          setShowNotification(true)
+        }
+      } catch { storageError(); return }
     }
     setRenamingCollection(null)
     setRenameValue('')
@@ -280,7 +291,9 @@ export default function OpenDialog({
 
   const confirmDeleteCollection = () => {
     if (!pendingDeleteCollection) return
-    removeCollection(pendingDeleteCollection)
+    try {
+      removeCollection(pendingDeleteCollection)
+    } catch { storageError(); return }
     onCollectionsUpdated()
     onPalettesUpdated()
     if (activeCollection === pendingDeleteCollection) setActiveCollection(null)

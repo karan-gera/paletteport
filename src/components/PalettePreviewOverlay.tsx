@@ -1,3 +1,4 @@
+import { preferences } from '@/helpers/preferences'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { X, LayoutDashboard, Users, BarChart3, Settings } from 'lucide-react'
@@ -381,21 +382,21 @@ function UIElementsMode({ palette, roles, colors, onRolesChange }: {
 }) {
   const [copied, setCopied] = useState(false)
   const [fontId, setFontId] = useState<FontId>(
-    () => (localStorage.getItem(FONT_KEY) as FontId | null) ?? 'system'
+    () => (preferences.getItem(FONT_KEY) as FontId | null) ?? 'system'
   )
   const [radius, setRadius] = useState<number>(
-    () => parseFloat(localStorage.getItem(RADIUS_KEY) ?? '0.5')
+    () => parseFloat(preferences.getItem(RADIUS_KEY) ?? '0.5')
   )
   const [fontReady, setFontReady] = useState(true)
 
   // Persist font selection
   useEffect(() => {
-    localStorage.setItem(FONT_KEY, fontId)
+    preferences.setItem(FONT_KEY, fontId)
   }, [fontId])
 
   // Persist radius
   useEffect(() => {
-    localStorage.setItem(RADIUS_KEY, String(radius))
+    preferences.setItem(RADIUS_KEY, String(radius))
   }, [radius])
 
   // Fade the preview in after the selected self-hosted font is ready.
@@ -770,17 +771,17 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
   const prefersReducedMotion = usePrefersReducedMotion()
   const overlayRef = useModalOverlayFocus({ onClose })
   const [mode, setMode] = useState<PreviewMode>(
-    () => (localStorage.getItem(MODE_KEY) as PreviewMode | null) ?? 'mosaic'
+    () => (preferences.getItem(MODE_KEY) as PreviewMode | null) ?? 'mosaic'
   )
   const [titleLayout, setTitleLayout] = useState<TitleLayout>(() => {
-    const stored = localStorage.getItem(LAYOUT_KEY)
+    const stored = preferences.getItem(LAYOUT_KEY)
     return (stored === 'hero' || stored === 'editorial' || stored === 'poster') ? stored : 'hero'
   })
   const [heading, setHeading] = useState(
-    () => localStorage.getItem(TEXT_KEY + ':heading') ?? 'palette'
+    () => preferences.getItem(TEXT_KEY + ':heading') ?? 'palette'
   )
   const [subtitle, setSubtitle] = useState(
-    () => localStorage.getItem(TEXT_KEY + ':subtitle') ?? 'color system'
+    () => preferences.getItem(TEXT_KEY + ':subtitle') ?? 'color system'
   )
 
   // Title mode role indices — always fresh on mount, no cache
@@ -788,8 +789,8 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
 
   // Clean up stale localStorage keys left by older code versions
   useEffect(() => {
-    localStorage.removeItem('color-palette:preview-title-roles')
-    localStorage.removeItem('color-palette:preview-ui-roles')
+    preferences.removeItem('color-palette:preview-title-roles')
+    preferences.removeItem('color-palette:preview-ui-roles')
   }, [])
 
   // Re-assign when palette changes by more than 1 color while overlay is open
@@ -807,19 +808,19 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
   const [uiRoles, setUIRoles] = useState<UIRoles>(() => autoAssignUIRoles(palette))
 
   useEffect(() => {
-    localStorage.setItem(TEXT_KEY + ':heading', heading)
+    preferences.setItem(TEXT_KEY + ':heading', heading)
   }, [heading])
 
   useEffect(() => {
-    localStorage.setItem(TEXT_KEY + ':subtitle', subtitle)
+    preferences.setItem(TEXT_KEY + ':subtitle', subtitle)
   }, [subtitle])
 
   useEffect(() => {
-    localStorage.setItem(LAYOUT_KEY, titleLayout)
+    preferences.setItem(LAYOUT_KEY, titleLayout)
   }, [titleLayout])
 
   useEffect(() => {
-    localStorage.setItem(MODE_KEY, mode)
+    preferences.setItem(MODE_KEY, mode)
   }, [mode])
 
   const setRole = useCallback((key: keyof RoleIndices, index: number) => {

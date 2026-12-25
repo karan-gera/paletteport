@@ -23,7 +23,7 @@ const HISTORY_KEY = 'color-palette:history'
 const MAX_HISTORY_ENTRIES = 2048
 const SESSION_TIMEOUT_MS = 8 * 60 * 60 * 1000
 
-function read(): SavedPalette[] {
+function read(strict = false): SavedPalette[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
@@ -37,6 +37,7 @@ function read(): SavedPalette[] {
         tags: Array.isArray((p as SavedPalette).tags) ? (p as SavedPalette).tags : [],
       })) as SavedPalette[]
   } catch (e) {
+    if (strict) throw e
     console.warn('[storage] Failed to read palettes:', e)
     return []
   }
@@ -46,7 +47,7 @@ function write(palettes: SavedPalette[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(palettes))
   } catch (e) {
-    console.warn('[storage] Failed to write palettes:', e)
+    throw new Error('could not save palettes. check browser storage and retry.', { cause: e })
   }
 }
 
@@ -55,7 +56,7 @@ export function getSavedPalettes(): SavedPalette[] {
 }
 
 export function savePalette(colors: string[], name?: string, tags?: string[], collection?: string): SavedPalette {
-  const palettes = read()
+  const palettes = read(true)
   const id = crypto.randomUUID()
   const saved: SavedPalette = {
     id,
@@ -71,7 +72,7 @@ export function savePalette(colors: string[], name?: string, tags?: string[], co
 }
 
 export function updatePalette(id: string, updates: Partial<Pick<SavedPalette, 'name' | 'tags' | 'collection'>>): void {
-  const palettes = read().map((p) =>
+  const palettes = read(true).map((p) =>
     p.id === id ? { ...p, ...updates } : p
   )
   write(palettes)
@@ -83,7 +84,7 @@ export function getAllTags(): string[] {
 }
 
 export function removePalette(id: string): void {
-  const palettes = read().filter((p) => p.id !== id)
+  const palettes = read(true).filter((p) => p.id !== id)
   write(palettes)
 }
 
@@ -93,7 +94,7 @@ export function setAllPalettes(next: SavedPalette[]): void {
 
 // ─── Collections ───────────────────────────────────────────────────────────
 
-function readCollections(): PaletteCollection[] {
+function readCollections(strict = false): PaletteCollection[] {
   try {
     const raw = localStorage.getItem(COLLECTIONS_KEY)
     if (!raw) return []
@@ -103,7 +104,8 @@ function readCollections(): PaletteCollection[] {
       c && typeof c === 'object' &&
       typeof (c as PaletteCollection).name === 'string'
     ) as PaletteCollection[]
-  } catch {
+  } catch (error) {
+    if (strict) throw error
     return []
   }
 }
@@ -112,7 +114,7 @@ function writeCollections(collections: PaletteCollection[]): void {
   try {
     localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(collections))
   } catch (e) {
-    console.warn('[storage] Failed to write collections:', e)
+    throw new Error('could not save collections. check browser storage and retry.', { cause: e })
   }
 }
 
@@ -121,7 +123,7 @@ export function getCollections(): PaletteCollection[] {
 }
 
 export function saveCollection(name: string): PaletteCollection | null {
-  const collections = readCollections()
+  const collections = readCollections(true)
   if (collections.some((c) => c.name === name)) return null
   const collection: PaletteCollection = {
     name,
@@ -132,25 +134,38 @@ export function saveCollection(name: string): PaletteCollection | null {
   return collection
 }
 
+// Restore the original collection list if the second write fails.
+function writeLibrary(palettes: SavedPalette[], collections: PaletteCollection[]) {
+  const original = localStorage.getItem(COLLECTIONS_KEY)
+  writeCollections(collections)
+  try {
+    write(palettes)
+  } catch (error) {
+    if (original === null) localStorage.removeItem(COLLECTIONS_KEY)
+    else localStorage.setItem(COLLECTIONS_KEY, original)
+    throw error
+  }
+}
+
 export function renameCollection(oldName: string, newName: string): boolean {
-  const collections = readCollections()
+  const collections = readCollections(true)
   if (collections.some((c) => c.name === newName)) return false
-  writeCollections(collections.map((c) =>
+  const renamed = collections.map((c) =>
     c.name === oldName ? { ...c, name: newName } : c
-  ))
-  const palettes = read().map((p) =>
+  )
+  const palettes = read(true).map((p) =>
     p.collection === oldName ? { ...p, collection: newName } : p
   )
-  write(palettes)
+  writeLibrary(palettes, renamed)
   return true
 }
 
 export function removeCollection(name: string): void {
-  writeCollections(readCollections().filter((c) => c.name !== name))
-  const palettes = read().map((p) =>
+  const remaining = readCollections(true).filter((c) => c.name !== name)
+  const palettes = read(true).map((p) =>
     p.collection === name ? { ...p, collection: undefined } : p
   )
-  write(palettes)
+  writeLibrary(palettes, remaining)
 }
 
 function isHistorySnapshot(value: unknown): value is PaletteHistorySnapshot {
@@ -226,8 +241,8 @@ export type PaletteExportFormat = {
 }
 
 export function exportAllPalettes(): void {
-  const palettes = read()
-  const collections = readCollections()
+  const palettes = read(true)
+  const collections = readCollections(true)
   const exportData: PaletteExportFormat = {
     version: '1.0',
     exportedAt: new Date().toISOString(),
@@ -310,7 +325,7 @@ export function mergePalettes(
   importedPalettes: SavedPalette[],
   importedCollections: PaletteCollection[] = [],
 ): { imported: number; duplicates: number; collectionsImported: number } {
-  const existing = read()
+  const existing = read(true)
   const existingIds = new Set(existing.map(p => p.id))
   
   let duplicateCount = 0
@@ -326,18 +341,19 @@ export function mergePalettes(
     }
   })
   
-  write([...existing, ...newPalettes])
+  const merged = [...existing, ...newPalettes]
 
   let collectionsImported = 0
   if (importedCollections.length > 0) {
-    const existingCollections = readCollections()
+    const existingCollections = readCollections(true)
     const existingNames = new Set(existingCollections.map(c => c.name))
     const newCollections = importedCollections.filter(c => !existingNames.has(c.name))
     if (newCollections.length > 0) {
-      writeCollections([...existingCollections, ...newCollections])
+      writeLibrary(merged, [...existingCollections, ...newCollections])
       collectionsImported = newCollections.length
     }
   }
   
+  if (!collectionsImported) write(merged)
   return { imported: importedCount, duplicates: duplicateCount, collectionsImported }
 }

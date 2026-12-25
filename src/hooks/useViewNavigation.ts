@@ -1,3 +1,4 @@
+import { preferences } from '@/helpers/preferences'
 import { useState, useCallback, useEffect, type Dispatch, type SetStateAction } from 'react'
 import type { UseGradientStopsReturn } from '@/hooks/useGradientStops'
 
@@ -29,12 +30,12 @@ export function useViewNavigation({ current, colorIds, gradientState, setNotific
   const [showPreviewOverlay, setShowPreviewOverlay] = useState(false)
   const [showGradientPreviewOverlay, setShowGradientPreviewOverlay] = useState(false)
   const [gradientPreviewRatio, setGradientPreviewRatio] = useState(() => {
-    const stored = localStorage.getItem('color-palette:gradient-ratio')
+    const stored = preferences.getItem('color-palette:gradient-ratio')
     return stored ? parseFloat(stored) : 16 / 9
   })
 
   useEffect(() => {
-    localStorage.setItem('color-palette:gradient-ratio', String(gradientPreviewRatio))
+    preferences.setItem('color-palette:gradient-ratio', String(gradientPreviewRatio))
   }, [gradientPreviewRatio])
 
   const handleSwitchView = useCallback((view: 'palette' | 'gradient' | 'extract') => {

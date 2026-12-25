@@ -25,8 +25,11 @@
     <script>
       // Prevent flash of wrong theme/CVD - runs before body renders
       (function() {
+        function preference(key) {
+          try { return localStorage.getItem(key) } catch { return null }
+        }
         // Theme
-        var theme = localStorage.getItem('color-palette:theme');
+        var theme = preference('color-palette:theme');
         if (!theme) {
           if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
             theme = 'dark';
@@ -45,7 +48,7 @@
         // Note: We only set the data attribute here for state tracking.
         // The actual filter is applied by React to the wrapper element
         // to ensure consistent rendering across all browsers.
-        var cvd = localStorage.getItem('color-palette:cvd');
+        var cvd = preference('color-palette:cvd');
         if (cvd && cvd !== 'normal') {
           document.documentElement.setAttribute('data-cvd', cvd);
         }

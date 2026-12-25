@@ -1,3 +1,4 @@
+import { preferences } from '@/helpers/preferences'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -23,7 +24,7 @@ function getSystemTheme(): Theme {
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'gray'
   
-  const stored = localStorage.getItem(STORAGE_KEY)
+  const stored = preferences.getItem(STORAGE_KEY)
   if (stored === 'light' || stored === 'gray' || stored === 'dark') {
     return stored
   }
@@ -67,7 +68,7 @@ export function useTheme({ syncExternalChanges = true }: UseThemeOptions = {}) {
   // Set theme without animation
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState(newTheme)
-    localStorage.setItem(STORAGE_KEY, newTheme)
+    preferences.setItem(STORAGE_KEY, newTheme)
     applyTheme(newTheme)
   }, [])
 
@@ -256,7 +257,7 @@ export function useTheme({ syncExternalChanges = true }: UseThemeOptions = {}) {
 
   // Listen for system theme changes (only if no stored preference)
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY)
+    const stored = preferences.getItem(STORAGE_KEY)
     if (stored) return // User has explicit preference, don't override
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
