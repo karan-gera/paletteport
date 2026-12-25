@@ -86,4 +86,24 @@ describe('useUIPanels', () => {
     act(() => result.current.toggleContrast())
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
   })
+
+  it('gives a replacement notification its own two seconds', () => {
+    const { result } = renderHook(() => useUIPanels())
+    act(() => result.current.setNotification('copied'))
+    act(() => vi.advanceTimersByTime(1500))
+    act(() => result.current.setNotification('saved'))
+    act(() => vi.advanceTimersByTime(500))
+    expect(result.current.notification).toBe('saved')
+    act(() => vi.advanceTimersByTime(1500))
+    expect(result.current.notification).toBeNull()
+  })
+
+  it('keeps docs closed on repeated dismissals', () => {
+    const { result } = renderHook(() => useUIPanels())
+    act(() => result.current.toggleDocs())
+    expect(result.current.showDocs).toBe(true)
+    act(() => result.current.closeDocs())
+    act(() => result.current.closeDocs())
+    expect(result.current.showDocs).toBe(false)
+  })
 })
