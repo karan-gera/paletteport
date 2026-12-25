@@ -1,3 +1,4 @@
+import { filterLibrary } from '@/helpers/paletteCollections'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Trash2, Download, Upload, Pencil, Check, Plus, XIcon, ChevronUp, ChevronDown } from 'lucide-react'
@@ -97,44 +98,7 @@ export default function OpenDialog({
   }, [])
 
   // Derived filtered list
-  const filtered = palettes.filter((p) => {
-    if (fading[p.id]) return false
-    if (activeCollection !== null) {
-      if (activeCollection === '__none__') {
-        if (p.collection) return false
-      } else {
-        if (p.collection !== activeCollection) return false
-      }
-    }
-    if (activeTagFilters.length > 0) {
-      if (!activeTagFilters.every((t) => p.tags.includes(t))) return false
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase()
-      const nameMatch = p.name.toLowerCase().includes(q)
-      const tagMatch = p.tags.some((t) => t.toLowerCase().includes(q))
-      if (!nameMatch && !tagMatch) return false
-    }
-    return true
-  })
-
-  // Tags available in the current filtered set (before tag filter itself)
-  const visibleTags = [...new Set(
-    palettes
-      .filter((p) => {
-        if (activeCollection !== null) {
-          if (activeCollection === '__none__') return !p.collection
-          return p.collection === activeCollection
-        }
-        return true
-      })
-      .filter((p) => {
-        if (!search.trim()) return true
-        const q = search.trim().toLowerCase()
-        return p.name.toLowerCase().includes(q) || p.tags.some((t) => t.toLowerCase().includes(q))
-      })
-      .flatMap((p) => p.tags)
-  )].sort()
+  const { filtered, visibleTags } = filterLibrary(palettes, search, activeCollection, activeTagFilters, fading)
 
   // Prune stale tag filters when switching collections
   useEffect(() => {
