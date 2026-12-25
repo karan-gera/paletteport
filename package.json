@@ -10,11 +10,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:compatibility": "node scripts/compatibility.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "postbuild": "node scripts/build-offline.mjs",
-    "test:browser": "node scripts/browser-check.mjs",
-    "test:compatibility": "node scripts/compatibility.mjs"
+    "test:browser": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
