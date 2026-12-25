@@ -103,6 +103,10 @@ export default function OpenDialog({
   // Derived filtered list
   const { filtered, visibleTags } = filterLibrary(palettes, search, activeCollection, activeTagFilters, fading)
 
+  useEffect(() => {
+    if (editingId && !filtered.some(p => p.id === editingId)) setEditingId(null)
+  }, [editingId, filtered])
+
   // Prune stale tag filters when switching collections
   useEffect(() => {
     if (activeTagFilters.length === 0) return
@@ -140,18 +144,20 @@ export default function OpenDialog({
     }, 200)
   }, [onRemove, prefersReducedMotion, storageError])
 
+  const handleNavigation = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!filtered.length || editingId || pendingDeleteCollection || showNotification) return
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setSelectedIndex(i => Math.max(0, Math.min(filtered.length - 1, i + step)))
+    }
+  }
+
   const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || !filtered.length || editingId || pendingDeleteCollection || showNotification) return
+    if (event.target !== event.currentTarget || editingId || pendingDeleteCollection || showNotification) return
+    handleNavigation(event)
     const selected = filtered[selectedIndex]
     switch (event.key) {
-      case 'ArrowUp':
-        event.preventDefault()
-        setSelectedIndex(i => Math.max(0, i - 1))
-        break
-      case 'ArrowDown':
-        event.preventDefault()
-        setSelectedIndex(i => Math.min(filtered.length - 1, i + 1))
-        break
       case 'Enter':
         event.preventDefault()
         if (selected) onSelect(selected.id)
@@ -337,6 +343,7 @@ export default function OpenDialog({
             {/* All tab */}
             <button
               type="button"
+              onKeyDown={handleNavigation}
               aria-pressed={activeCollection === null}
               onClick={() => setActiveCollection(null)}
               className={`px-2.5 py-1 rounded-sm font-mono text-xs transition-colors ${
@@ -352,6 +359,7 @@ export default function OpenDialog({
             {palettes.some((p) => !p.collection) && collections.length > 0 && (
               <button
                 type="button"
+                onKeyDown={handleNavigation}
                 aria-pressed={activeCollection === '__none__'}
                 onClick={() => setActiveCollection('__none__')}
                 className={`px-2.5 py-1 rounded-sm font-mono text-xs transition-colors ${
@@ -392,6 +400,7 @@ export default function OpenDialog({
                 >
                   <button
                     type="button"
+                    onKeyDown={handleNavigation}
                     aria-pressed={isActive}
                     onClick={() => setActiveCollection(c.name)}
                     onDoubleClick={() => { setRenamingCollection(c.name); setRenameValue(c.name) }}
@@ -459,6 +468,7 @@ export default function OpenDialog({
                     <button
                       key={tag}
                       type="button"
+                      onKeyDown={handleNavigation}
                       aria-pressed={active}
                       onClick={() =>
                         setActiveTagFilters((prev) =>
@@ -479,6 +489,7 @@ export default function OpenDialog({
                 {activeTagFilters.length > 1 && (
                   <button
                     type="button"
+                    onKeyDown={handleNavigation}
                     onClick={() => setActiveTagFilters([])}
                     className="px-2 py-0.5 rounded-sm font-mono text-xs border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground transition-colors"
                   >

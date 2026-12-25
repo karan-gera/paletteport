@@ -9,9 +9,12 @@ try {
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
     localStorage.setItem('color-palette:first-visit-welcome', '1')
+    localStorage.setItem('color-palette:collections', JSON.stringify([{ name: 'work', createdAt: '' }]))
+    const group = { collection: 'work', tags: ['cool'] }
     localStorage.setItem('color-palette:saved', JSON.stringify([
-      { id: 'a', name: 'first', colors: ['#123456'], savedAt: '' },
-      { id: 'b', name: 'second', colors: ['#fff'], savedAt: '' },
+      { ...group, id: 'a', name: 'first', colors: ['#123456'], savedAt: '' },
+      { ...group, id: 'b', name: 'second', colors: ['#fff'], savedAt: '' },
+      { id: 'c', name: 'third', colors: ['#abcdef'], savedAt: '' },
     ]))
   })
   await page.goto(base.href)
@@ -29,6 +32,23 @@ try {
   }
 
   await tabToList()
+  const dialog = page.getByRole('dialog')
+  const work = dialog.getByRole('button', { name: 'work', exact: true })
+  const cool = dialog.getByRole('button', { name: /^cool/ })
+  for (const filter of [work, cool]) {
+    await filter.click()
+    await press('ArrowDown')
+    await list.getByText('selected second, 2 of 2').waitFor()
+    await press('ArrowUp')
+    await list.getByText('selected first, 1 of 2').waitFor()
+    await press('Delete')
+    await press('Backspace')
+    assert.equal(await list.locator('[data-palette-item]').count(), 2)
+    assert.ok(await filter.evaluate(el => el === document.activeElement))
+  }
+  await press('Enter')
+  assert.equal(await cool.getAttribute('aria-pressed'), 'false')
+  await list.focus()
   await press('ArrowDown')
   await list.getByText('selected second, 2 of 2').waitFor()
   await press('ArrowUp')
@@ -44,12 +64,23 @@ try {
   assert.ok(await edit.evaluate(el => el === document.activeElement))
   await press('Enter')
   await list.getByLabel('name for first').waitFor()
-  await list.getByRole('button', { name: 'cancel' }).click()
+  await list.getByLabel('name for first').fill('unsaved')
+  await dialog.getByLabel('search palettes').fill('second')
+  await list.getByText('selected second, 1 of 1').waitFor()
+  await list.focus()
+  await press('Enter')
+  await dialog.waitFor({ state: 'hidden' })
+
+  await tabToList()
+  await list.getByRole('button', { name: 'edit third' }).click()
+  await work.click()
+  await press('ArrowDown')
+  await list.getByText('selected second, 2 of 2').waitFor()
   await list.focus()
   await press('Delete')
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('color-palette:saved')).length === 1)
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('color-palette:saved')).length === 2)
   assert.deepEqual(await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('color-palette:saved')).map(p => p.id)), ['a'])
+    JSON.parse(localStorage.getItem('color-palette:saved')).map(p => p.id)), ['a', 'c'])
   console.log('library keyboard navigation, loading, native button activation and deletion passed')
 } finally {
   await browser.close()
