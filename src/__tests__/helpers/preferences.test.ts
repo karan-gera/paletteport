@@ -16,3 +16,17 @@ it('falls back when storage access itself throws', () => {
     expect(preferences.getItem('key')).toBeNull()
   } finally { blocked.mockRestore() }
 })
+
+it('notifies subscribers once even if multiple persistence attempts fail', async () => {
+  vi.resetModules()
+  const { reportStorageFailure, hasStorageFailure, subscribeStorageFailure } = await import('@/helpers/preferences')
+  const listener = vi.fn()
+  const unsubscribe = subscribeStorageFailure(listener)
+  expect(hasStorageFailure()).toBe(false)
+  reportStorageFailure()
+  reportStorageFailure()
+  await Promise.resolve()
+  expect(hasStorageFailure()).toBe(true)
+  expect(listener).toHaveBeenCalledTimes(1)
+  unsubscribe()
+})

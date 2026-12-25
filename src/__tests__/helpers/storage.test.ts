@@ -551,3 +551,22 @@ describe('storage failures', () => {
     vi.restoreAllMocks()
   })
 })
+
+it.each(['edit', 'delete', 'import'])('keeps the library intact after a failed %s', operation => {
+  const original = savePalette(['#123456'], 'original')
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('quota') })
+  try {
+    expect(() => {
+      if (operation === 'edit') updatePalette(original.id, { name: 'changed' })
+      if (operation === 'delete') removePalette(original.id)
+      if (operation === 'import') mergePalettes([{...original, id:'new'}])
+    }).toThrow('could not save')
+    expect(getSavedPalettes()).toEqual([original])
+  } finally { write.mockRestore() }
+})
+
+it.each(['{}', '[null]', '{'])('preserves unreadable palette data %s for recovery', raw => {
+  localStorage.setItem('color-palette:saved', raw)
+  expect(() => savePalette(['#123456'])).toThrow()
+  expect(localStorage.getItem('color-palette:saved')).toBe(raw)
+})

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useState, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { lazySurface } from '@/components/lazySurface'
+import { Suspense, useState, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-const ContrastResults = lazy(() => import('./ContrastResults'))
+const ContrastResults = lazySurface(() => import('./ContrastResults'))
 
 const TAB_VALUES = ['backgrounds', 'each-other'] as const
 

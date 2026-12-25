@@ -1,15 +1,43 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazySurface } from '@/components/lazySurface'
+import { useSyncExternalStore, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { Blend, Check, Pencil, Pipette, RefreshCw, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import LockIcon from './LockIcon'
-const ColorFormatMenu = lazy(() => import('./ColorFormatMenu'))
-const PickerPopover = lazy(() => import('./PickerPopover'))
-const ColorName = lazy(() => import('./ColorName'))
+import ColorFormatMenu from './ColorFormatMenu'
 import { hasEyeDropper, pickColorNative } from '@/helpers/eyeDropper'
-import { BLUEPRINT_COLOR, hexLuminance } from '@/helpers/colorTheory'
+import { BLUEPRINT_COLOR, hexLuminance, hexToHsl } from '@/helpers/colorTheory'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+
+const PickerPopover = lazySurface(() => import('./PickerPopover'))
+let nameDatabase: typeof import('@/helpers/colorNaming') | undefined
+const listeners = new Set<() => void>()
+function subscribeNames(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+// Listen before the first swatch mounts so the first add command loads names too.
+const interaction = new AbortController()
+function loadNames() {
+  interaction.abort()
+  import('@/helpers/colorNaming').then(module => {
+    nameDatabase = module
+    listeners.forEach(listener => listener())
+  }).catch(() => { /* retain basic names if the network is unavailable */ })
+}
+for (const event of ['pointermove', 'pointerdown', 'keydown']) {
+  window.addEventListener(event, loadNames, { signal: interaction.signal })
+}
+
+// A shared link can render immediately without downloading the name database.
+function basicName(color: string) {
+  const { h, s, l } = hexToHsl(color)
+  if (l < 4) return 'black'
+  if (l > 96) return 'white'
+  if (s < 8) return 'gray'
+  return ['red', 'orange', 'yellow', 'lime', 'green', 'mint', 'cyan', 'azure', 'blue', 'purple', 'magenta', 'pink'][Math.round(h / 30) % 12]
+}
 
 type PaletteItemProps = {
   color: string
@@ -34,6 +62,10 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
   const [editInvalid, setEditInvalid] = useState(false)
   const [showColorPicker, setShowColorPicker] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const names = useSyncExternalStore(subscribeNames, () => nameDatabase)
+  const match = names?.getColorName(color)
+  const label = match?.name ?? basicName(color)
 
   const fillChar = useMemo(() => hexLuminance(color) > 128 ? 'f' : '0', [color])
   const previewColor = isEditing ? '#' + editValue.padEnd(6, fillChar) : color
@@ -76,8 +108,6 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
 
   const textColor = useMemo(() => hexLuminance(previewColor) > 160 ? '#111111' : '#ffffff', [previewColor])
 
-
-
   const showLockIcon = !swapMode && (isLocked || isHovered)
   const showSwapHoverRing = swapMode && isHovered && !isSwapSelected
 
@@ -90,7 +120,6 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
   }
 
   return (
-    <TooltipProvider>
       <LayoutGroup>
         <div className="flex flex-col items-center gap-2 w-[var(--circle-size)]">
           <button
@@ -119,7 +148,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
             )}
           </button>
 
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence initial={false} mode="popLayout">
             {!swapMode && (
               <motion.div
                 layout={!prefersReducedMotion}
@@ -129,57 +158,29 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                 transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
                 className="flex items-center gap-1.5"
               >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" onClick={onEditStart} aria-label={`edit color ${color}`} data-palette-control="edit">
-                    <Pencil className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="font-mono text-xs lowercase">edit</p>
-                </TooltipContent>
-              </Tooltip>
+              <Button data-tip="edit" variant="ghost" size="icon-sm" onClick={onEditStart} aria-label={`edit color ${color}`} data-palette-control="edit">
+                <Pencil className="size-4" />
+              </Button>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={onReroll}
-                    disabled={isLocked}
-                    aria-label={`reroll color ${color}`}
-                    data-palette-control="reroll"
-                    className={isLocked ? 'opacity-40' : ''}
-                  >
-                    <RefreshCw className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="font-mono text-xs lowercase">reroll</p>
-                </TooltipContent>
-              </Tooltip>
+              <Button data-tip="reroll"
+                variant="ghost"
+                size="icon-sm"
+                onClick={onReroll}
+                disabled={isLocked}
+                aria-label={`reroll color ${color}`}
+                data-palette-control="reroll"
+                className={isLocked ? 'opacity-40' : ''}
+              >
+                <RefreshCw className="size-4" />
+              </Button>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" onClick={onDelete} aria-label={`delete color ${color}`} data-palette-control="delete" className="text-destructive hover:text-destructive">
-                    <Trash2 className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="font-mono text-xs lowercase">delete</p>
-                </TooltipContent>
-              </Tooltip>
+              <Button data-tip="delete" variant="ghost" size="icon-sm" onClick={onDelete} aria-label={`delete color ${color}`} data-palette-control="delete" className="text-destructive hover:text-destructive">
+                <Trash2 className="size-4" />
+              </Button>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" onClick={onViewVariations} aria-label={`view variations for ${color}`} data-palette-control="variations">
-                    <Blend className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="font-mono text-xs lowercase">variations</p>
-                </TooltipContent>
-              </Tooltip>
+              <Button data-tip="variations" variant="ghost" size="icon-sm" onClick={onViewVariations} aria-label={`view variations for ${color}`} data-palette-control="variations">
+                <Blend className="size-4" />
+              </Button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -188,9 +189,9 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
           layout={!prefersReducedMotion}
           transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
           className="font-mono text-xs text-muted-foreground lowercase truncate max-w-[var(--circle-size)] text-center"
-
+          title={label}
         >
-          <Suspense fallback="…"><ColorName color={color} /></Suspense>
+          {label}
         </motion.span>
 
         <motion.div
@@ -246,7 +247,7 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                 />
               </>
             ) : (
-              <Suspense fallback={<span className="font-mono text-xs uppercase">{color}</span>}><ColorFormatMenu color={color} /></Suspense>
+              <ColorFormatMenu color={color} cssName={match?.cssName} />
             )}
           </div>
 
@@ -275,6 +276,5 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
         </motion.div>
         </div>
       </LayoutGroup>
-    </TooltipProvider>
   )
 }

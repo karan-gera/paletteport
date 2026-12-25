@@ -1,3 +1,5 @@
+import { reportStorageFailure } from './preferences'
+
 export type SavedPalette = {
   id: string
   name: string
@@ -26,16 +28,21 @@ const SESSION_TIMEOUT_MS = 8 * 60 * 60 * 1000
 function read(strict = false): SavedPalette[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
+    if (raw === null) return []
     const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
+    if (!Array.isArray(parsed)) {
+      if (strict) throw new Error('invalid library data')
+      return []
+    }
     // Basic structural validation + forward-compat migration
-    return parsed
+    const palettes = parsed
       .filter((p) => p && typeof p === 'object' && Array.isArray((p as SavedPalette).colors))
       .map((p) => ({
         ...(p as SavedPalette),
         tags: Array.isArray((p as SavedPalette).tags) ? (p as SavedPalette).tags : [],
       })) as SavedPalette[]
+    if (strict && palettes.length !== parsed.length) throw new Error('invalid palette data')
+    return palettes
   } catch (e) {
     if (strict) throw e
     console.warn('[storage] Failed to read palettes:', e)
@@ -97,13 +104,18 @@ export function setAllPalettes(next: SavedPalette[]): void {
 function readCollections(strict = false): PaletteCollection[] {
   try {
     const raw = localStorage.getItem(COLLECTIONS_KEY)
-    if (!raw) return []
+    if (raw === null) return []
     const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((c) =>
+    if (!Array.isArray(parsed)) {
+      if (strict) throw new Error('invalid library data')
+      return []
+    }
+    const collections = parsed.filter((c) =>
       c && typeof c === 'object' &&
       typeof (c as PaletteCollection).name === 'string'
     ) as PaletteCollection[]
+    if (strict && collections.length !== parsed.length) throw new Error('invalid collection data')
+    return collections
   } catch (error) {
     if (strict) throw error
     return []
@@ -228,6 +240,7 @@ export function persistHistory(history: PaletteHistorySnapshot[], index: number)
     const cappedIndex = Math.max(0, index - trim)
     localStorage.setItem(HISTORY_KEY, JSON.stringify({ version: 2, history: capped, index: cappedIndex, savedAt }))
   } catch (e) {
+    reportStorageFailure()
     console.warn('[storage] Failed to persist history:', e)
   }
 }

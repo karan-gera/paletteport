@@ -9,19 +9,11 @@ type ExtractViewProps = {
   onAddColors: (colors: string[]) => void
 }
 
-async function extractColorsFromImage(src: string, signal: AbortSignal): Promise<string[]> {
-  const img = new Image()
-  img.src = src
-  await img.decode()
+class InvalidImage extends Error {}
+
+async function extractColorsFromImage(file: File, signal: AbortSignal): Promise<string[]> {
+  const bytes = await file.arrayBuffer()
   signal.throwIfAborted()
-  const scale = Math.min(1, 150 / Math.max(img.width, img.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(img.width * scale))
-  canvas.height = Math.max(1, Math.round(img.height * scale))
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('canvas unavailable')
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
   const worker = new Worker(new URL('./extraction.worker.ts', import.meta.url), { type: 'module' })
   let abort: () => void = () => {}
   try {
@@ -30,7 +22,7 @@ async function extractColorsFromImage(src: string, signal: AbortSignal): Promise
       signal.addEventListener('abort', abort)
       worker.onmessage = event => resolve(event.data)
       worker.onerror = worker.onmessageerror = () => reject(new Error('extraction failed'))
-      worker.postMessage(pixels, [pixels.buffer])
+      worker.postMessage({ bytes, type: file.type }, [bytes])
     })
   } finally {
     signal.removeEventListener('abort', abort)
@@ -70,15 +62,17 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
     extraction.current?.abort()
     const controller = new AbortController()
     extraction.current = controller
-    extractColorsFromImage(url, controller.signal).then(colors => {
+    extractColorsFromImage(file, controller.signal).then(colors => {
       if (controller.signal.aborted) return
-      if (!colors.length) throw new Error('no visible colors')
+      if (!colors.length) throw new InvalidImage()
       setExtracted(colors)
       setSelected(new Set(colors.map((_, i) => i)))
       setIsExtracting(false)
-    }).catch(() => {
+    }).catch(error => {
       if (controller.signal.aborted) return
-      setExtractError('could not load image — try a different file')
+      setExtractError(error instanceof InvalidImage
+        ? 'could not load image — try a different file'
+        : 'extraction unavailable — check your connection and try again')
       setIsExtracting(false)
     })
   }, [])

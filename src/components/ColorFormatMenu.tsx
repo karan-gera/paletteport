@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import {
   DropdownMenu,
@@ -9,16 +9,15 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { COLOR_FORMATS, formatColor, type ColorFormat } from '@/helpers/colorTheory'
-import { getColorName } from '@/helpers/colorNaming'
 
 type ColorFormatMenuProps = {
   color: string
+  cssName?: string | null
   className?: string
 }
 
-export default function ColorFormatMenu({ color, className }: ColorFormatMenuProps) {
+export default function ColorFormatMenu({ color, cssName, className }: ColorFormatMenuProps) {
   const [copiedFormat, setCopiedFormat] = useState<ColorFormat | 'css-name' | null>(null)
-  const cssName = useMemo(() => getColorName(color).cssName, [color])
 
   const handleCopy = async (format: ColorFormat) => {
     const text = formatColor(color, format)

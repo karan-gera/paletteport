@@ -24,11 +24,14 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return
   const url = new URL(request.url)
   url.search = ''
-  const navigation = request.mode === 'navigate'
+  const navigation = request.mode === 'navigate' && !/\.[^/]+$/.test(url.pathname)
   if (!navigation && !urls.has(url.href)) return
   event.respondWith((async () => {
-    const cache = await caches.open(cacheName)
-    const response = await cache.match(navigation ? shell : url.href)
-    return response || fetch(request)
+    try {
+      const cache = await caches.open(cacheName)
+      const response = await cache.match(navigation ? shell : url.href)
+      if (response) return response
+    } catch { /* cache storage may be blocked or evicted */ }
+    return fetch(request)
   })())
 })

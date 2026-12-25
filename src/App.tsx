@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazySurface } from '@/components/lazySurface'
+import { hasStorageFailure, subscribeStorageFailure } from '@/helpers/preferences'
+import { useSyncExternalStore, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LayoutGroup, motion, AnimatePresence } from 'framer-motion'
 import Header from '@/components/Header'
 import { type CVDToggleHandle } from '@/components/CVDToggle'
@@ -32,17 +34,17 @@ import { MAX_COLORS } from '@/helpers/colorTheory'
 import { copyShareUrl } from '@/helpers/urlShare'
 import { hasEyeDropper, pickColorNative } from '@/helpers/eyeDropper'
 
-const HarmonyScore = lazy(() => import('@/components/HarmonyScore'))
-const GradientView = lazy(() => import('@/components/GradientView'))
-const GradientExportDialog = lazy(() => import('@/components/GradientExportDialog'))
-const GradientPreviewOverlay = lazy(() => import('@/components/GradientPreviewOverlay'))
-const ExtractView = lazy(() => import('@/components/ExtractView'))
-const ExportDialog = lazy(() => import('@/components/ExportDialog'))
-const OpenDialog = lazy(() => import('@/components/OpenDialog'))
-const SaveDialog = lazy(() => import('@/components/SaveDialog'))
-const ColorVariations = lazy(() => import('@/components/ColorVariations'))
-const DocsOverlay = lazy(() => import('@/components/DocsOverlay'))
-const PalettePreviewOverlay = lazy(() => import('@/components/PalettePreviewOverlay'))
+import HarmonyScore from '@/components/HarmonyScore'
+const GradientView = lazySurface(() => import('@/components/GradientView'))
+const GradientExportDialog = lazySurface(() => import('@/components/GradientExportDialog'))
+const GradientPreviewOverlay = lazySurface(() => import('@/components/GradientPreviewOverlay'))
+const ExtractView = lazySurface(() => import('@/components/ExtractView'))
+const ExportDialog = lazySurface(() => import('@/components/ExportDialog'))
+const OpenDialog = lazySurface(() => import('@/components/OpenDialog'))
+const SaveDialog = lazySurface(() => import('@/components/SaveDialog'))
+const ColorVariations = lazySurface(() => import('@/components/ColorVariations'))
+const DocsOverlay = lazySurface(() => import('@/components/DocsOverlay'))
+const PalettePreviewOverlay = lazySurface(() => import('@/components/PalettePreviewOverlay'))
 
 type OverlayLoadingFallbackProps = {
   label: string
@@ -88,6 +90,7 @@ function OverlayLoadingFallback({ label }: OverlayLoadingFallbackProps) {
 }
 
 function App() {
+  const storageFailed = useSyncExternalStore(subscribeStorageFailure, hasStorageFailure)
   const [docsEntry, setDocsEntry] = useState<{ tab: 'help'; page: string } | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
   const {
@@ -332,6 +335,11 @@ function App() {
       {/* Wrapper for CVD filter application (Firefox workaround) */}
       <div id="cvd-wrapper" className="min-h-screen p-8 flex flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-4 w-full max-w-4xl">
+          {storageFailed && (
+            <p role="status" className="font-mono text-xs text-center">
+              browser storage failed. some changes may only last this session. export your palette before closing.
+            </p>
+          )}
           <Header cvdRef={cycleCVDRef} onToggleDocs={handleToggleDocs} />
           <AnimatePresence initial={false}>
             {activeView === 'palette' && (
@@ -377,7 +385,7 @@ function App() {
             <ViewTabStrip activeView={activeView} onSwitch={handleSwitchView} />
           </div>
 
-          <AnimatePresence mode={prefersReducedMotion ? 'sync' : 'wait'}>
+          <AnimatePresence initial={false} mode={prefersReducedMotion ? 'sync' : 'wait'}>
             {activeView === 'palette' ? (
               <motion.div
                 key="palette-view"
@@ -451,13 +459,11 @@ function App() {
                     className="w-full"
                   >
                     {!!current?.length && (
-                      <Suspense fallback={<div className="h-7" />}>
                         <HarmonyScore
                           colors={current ?? []}
                           expanded={showHarmony}
                           onToggle={() => setShowHarmony(v => !v)}
                         />
-                      </Suspense>
                     )}
                   </motion.div>
 

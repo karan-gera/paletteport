@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { startTransition, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
 import './index.css'
@@ -16,7 +16,8 @@ function clearCrashTestParam() {
   window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
-createRoot(document.getElementById('root')!).render(
+const root = createRoot(document.getElementById('root')!)
+startTransition(() => root.render(
   <StrictMode>
     <AppErrorBoundary onReset={clearCrashTestParam}>
       <MotionConfig reducedMotion="user">
@@ -28,7 +29,7 @@ createRoot(document.getElementById('root')!).render(
       </MotionConfig>
     </AppErrorBoundary>
   </StrictMode>,
-)
+))
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

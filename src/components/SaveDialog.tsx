@@ -38,12 +38,13 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
   const [newCollectionName, setNewCollectionName] = useState('')
 
   const handleSave = useCallback(() => {
+    if (creatingCollection) return
     try {
       onSave(nameValue || undefined, tags.length > 0 ? tags : undefined, collection || undefined)
     } catch {
       setError('palette not saved. check browser storage and try again.')
     }
-  }, [nameValue, tags, collection, onSave])
+  }, [nameValue, tags, collection, creatingCollection, onSave])
 
   const createCollection = () => {
     const name = newCollectionName.trim()

@@ -338,3 +338,22 @@
 [data-cvd="achromatopsia"] .cvd-color {
   filter: url(#cvd-achromatopsia);
 }
+
+/* These repeated swatch controls already have accessible labels. */
+[data-palette-control][data-tip] {
+  position: relative;
+}
+[data-palette-control][data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 50;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--background);
+  background: var(--foreground);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font: 12px var(--font-mono);
+}

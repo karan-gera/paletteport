@@ -1,3 +1,4 @@
+import { reportStorageFailure } from '@/helpers/preferences'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   initStopsFromPalette,
@@ -101,6 +102,7 @@ export function useGradientStops(
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ stops, angle }))
       } catch (e) {
+        reportStorageFailure()
         console.warn('[useGradientStops] Failed to save state:', e)
       }
     }, SAVE_DEBOUNCE_MS)
@@ -116,6 +118,7 @@ export function useGradientStops(
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(latestRef.current))
       } catch (e) {
+        reportStorageFailure()
         console.warn('[useGradientStops] Failed to flush state on unload:', e)
       }
     }

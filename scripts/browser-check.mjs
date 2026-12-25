@@ -12,7 +12,7 @@ const profile = await mkdtemp(join(tmpdir(), 'paletteport-'))
 const browser = await chromium.launch()
 const waitForApp = page => page.locator('#cvd-wrapper').waitFor({ timeout: 12000 })
 
-async function performanceSample() {
+async function performanceSample(query) {
   const page = await browser.newPage({ serviceWorkers: 'block' })
   const session = await page.context().newCDPSession(page)
   await session.send('Network.enable')
@@ -32,8 +32,9 @@ async function performanceSample() {
       }).observe({ type, buffered: true })
     }
   })
-  await page.goto(base)
+  await page.goto(base + query)
   await waitForApp(page)
+  if (query) assert.equal(await page.locator("[data-palette-color-id]").count(), 5)
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(800)
   const metrics = await page.evaluate(() => ({
@@ -57,13 +58,14 @@ async function storage(mode) {
   const page = await browser.newPage()
   await page.addInitScript(mode => {
     localStorage.setItem('color-palette:first-visit-welcome', '1')
+    const keyToFail = mode === 'collection' ? 'color-palette:collections' : 'color-palette:saved'
     const write = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (mode === 'full' || (key === 'color-palette:saved' && !window.retry))
+      if (mode === 'full' || (key === keyToFail && !window.retry))
         throw new DOMException('quota', 'QuotaExceededError')
       write.call(this, key, value)
     }
-    if (mode === 'blocked') Object.defineProperty(window, 'localStorage', {
+    if (mode === 'blocked') for (const key of ['localStorage', 'sessionStorage']) Object.defineProperty(window, key, {
       get() { throw new DOMException('blocked', 'SecurityError') },
     })
   }, mode)
@@ -72,9 +74,25 @@ async function storage(mode) {
   if (mode === 'blocked') await page.getByRole('button', { name: 'start exploring' }).click()
   await page.keyboard.press('a')
   await page.locator('[aria-label^="lock color"]').first().waitFor()
+  if (mode === 'blocked' || mode === 'full') await page.getByText(/browser storage failed/).waitFor()
   await page.keyboard.press('s')
   const name = page.locator('#save-palette-name')
   await name.fill('draft')
+  if (mode === 'collection') {
+    await page.getByRole('button', { name: 'new', exact: true }).click()
+    const collection = page.getByLabel('new collection name')
+    await collection.fill('work')
+    await page.getByRole('dialog').getByRole('button', { name: 'save', exact: true }).click()
+    await page.getByText(/collection not saved/).waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('color-palette:saved')), null)
+    await page.evaluate(() => { window.retry = true })
+    await collection.press('Enter')
+    await name.press('Enter')
+    await name.waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('color-palette:saved'))[0].collection), 'work')
+    await page.close()
+    return
+  }
   await name.press('Enter')
   await page.getByText('palette not saved.', { exact: false }).waitFor()
   assert.equal(await name.inputValue(), 'draft')
@@ -88,6 +106,62 @@ async function storage(mode) {
   console.log('storage', mode, 'passed')
 }
 
+async function extraction() {
+  const page = await browser.newPage({ serviceWorkers: 'block' })
+  await page.goto(base)
+  await page.getByRole('button', { name: 'start exploring' }).click()
+  await page.keyboard.press('a')
+  await page.route('**/SaveDialog-*.js', route => route.abort(), { times: 1 })
+  await page.keyboard.press('s')
+  await page.getByText('try again', { exact: true }).click()
+  await page.locator('#save-palette-name').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByLabel('switch to extract view').click()
+  const input = page.locator('input[type=file]')
+  await input.waitFor({ state: 'attached' })
+  await input.setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('bad') })
+  await page.getByText(/could not load image/).waitFor()
+  await page.route('**/extraction.worker-*.js', route => route.abort(), { times: 1 })
+  await input.setInputFiles('public/og-image.png')
+  await page.getByText(/extraction unavailable/).waitFor()
+  // Delay a worker response to keep cancellation deterministic.
+  await page.route('**/extraction.worker-*.js', route => route.fulfill({
+    contentType: 'application/javascript', body: 'self.onmessage = () => {}',
+  }))
+  await input.setInputFiles('public/og-image.png')
+  await page.getByRole('button', { name: 'cancel', exact: true }).click()
+  await page.getByText(/extracting colors/).waitFor({ state: 'hidden' })
+  await input.setInputFiles('public/og-image.png')
+  await page.getByText(/extracting colors/).waitFor()
+  await page.unroute('**/extraction.worker-*.js')
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 3840
+    canvas.height = 2160
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#336699'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve))
+    const files = new DataTransfer()
+    files.items.add(new File([blob], 'large.png', { type: 'image/png' }))
+    const input = document.querySelector('input[type=file]')
+    input.files = files.files
+    await new Promise(resolve => setTimeout(resolve, 100))
+    window.tasks = []
+    new PerformanceObserver(list => window.tasks.push(...list.getEntries().map(e => e.duration)))
+      .observe({ type: 'longtask' })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await page.getByLabel('#336699', { exact: true }).waitFor()
+  await page.waitForTimeout(300)
+  const tasks = await page.evaluate(() => window.tasks)
+  console.log('6x extraction long tasks', tasks)
+  assert.deepEqual(tasks, [])
+  await page.close()
+}
+
 async function offline() {
   let context = await chromium.launchPersistentContext(profile)
   try {
@@ -95,6 +169,10 @@ async function offline() {
     await page.goto(base)
     await page.getByRole('button', { name: 'start exploring' }).click()
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 })
+    const asset = await context.newPage()
+    const response = await asset.goto(base + 'og-image.png')
+    assert.match(response.headers()['content-type'], /^image\/png/)
+    await asset.close()
     await context.setOffline(true)
     await page.reload()
     await waitForApp(page)
@@ -114,15 +192,18 @@ async function offline() {
 }
 
 try {
-  const samples = []
-  for (let i = 0; i < 3; i++) samples.push(await performanceSample())
-  for (const mode of ['quota', 'full', 'blocked']) await storage(mode)
-  await offline()
-  for (const [key, limit] of Object.entries({ js: 175000, transfer: 275000, nodes: 700, lcp: 2500, cls: 0.05, blocking: 200 })) {
-    const values = samples.map(s => s[key]).sort((a,b) => a - b)
-    const value = ['js', 'transfer', 'nodes'].includes(key) ? values[2] : values[1]
-    assert.ok(value < limit && (key !== 'lcp' || value > 0), key + ' measured ' + value + ', limit ' + limit)
+  for (const query of ['', '?colors=123456-abcdef-cc3344-567890-334455']) {
+    const samples = []
+    for (let i = 0; i < 3; i++) samples.push(await performanceSample(query))
+    for (const [key, limit] of Object.entries({ js: 175000, transfer: 275000, nodes: 700, lcp: 2500, cls: 0.05, blocking: 200 })) {
+      const values = samples.map(s => s[key]).sort((a,b) => a - b)
+      const value = ['js', 'transfer', 'nodes'].includes(key) ? values[2] : values[1]
+      assert.ok(value < limit && (key !== 'lcp' || value > 0), key + ' measured ' + value + ', limit ' + limit)
+    }
   }
+  for (const mode of ['quota', 'collection', 'full', 'blocked']) await storage(mode)
+  await extraction()
+  await offline()
 } finally {
   await browser.close()
   await server.close()
