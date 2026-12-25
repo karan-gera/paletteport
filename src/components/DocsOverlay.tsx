@@ -31,23 +31,27 @@ const TABS: { id: Tab; label: string }[] = [
 const CHANGELOG = [
   {
     version: __APP_VERSION__,
-    title: 'public alpha readiness',
+    title: 'accessibility & focus',
+    items: [
+      'screen readers announce recovery alerts and transient status messages',
+      'open and save dialogs restore focus to the control that opened them',
+      'palette and gradient previews keep keyboard focus inside until they close',
+      'help search understands task phrasing, creative apps, file formats, common aliases, descriptions, and keyboard shortcuts',
+      'opening paletteport now takes you straight to the app',
+      'held undo and redo stay synchronized with every palette history entry',
+    ],
+  },
+  {
+    version: '0.22',
+    title: 'public alpha',
     items: [
       'unexpected render failures now show a readable recovery screen instead of a blank app',
-      'try again and reload actions preserve local palettes; clearing site data remains a manual last resort',
+      'try again and reload actions preserve local palettes',
       'help now uses a searchable manual with a page index, contextual shortcuts, and related pages',
-      'help search understands task phrasing, creative apps, file formats, common aliases, descriptions, and keyboard shortcuts',
+      'help search matches page titles, feature terms, descriptions, and keyboard shortcuts',
       'documentation accents use pale magenta in light mode and low-luminance berry surfaces in dark modes',
       'first visits now open with a compact guide to help and keyboard shortcuts',
-      `the public alpha is identified as ${__APP_VERSION__}`,
-      'the production address is paletteport.app',
       'the public alpha supports desktop browsers; mobile ui remains deferred',
-      'package metadata and in-app version now share one source',
-      'paletteport is licensed under the mit license',
-      'about highlights the desktop alpha scope and explains browser-local ownership, portable backups, and project links',
-      'public claims no longer promise offline startup or unlimited browser storage',
-      'share documentation now matches the hyphen-separated url format',
-      'missing export formats now link to the real issue tracker',
       'image extraction now returns deterministic palettes without duplicate swatches',
       'transparent pixels are excluded from extracted colors',
       'images with fewer distinct colors return only the colors available',
@@ -519,6 +523,9 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             <h3 className="text-sm font-medium text-foreground lowercase">how it works</h3>
             <p>
               linear stack. each change pushes a snapshot. undo goes back, redo goes forward.
+            </p>
+            <p>
+              hold <Kbd>Z</Kbd> or <Kbd>{getModifierLabel('shift')}</Kbd><Kbd>Z</Kbd> to move quickly through a long history. the palette follows every selected entry, including an empty palette.
             </p>
             <p>
               if you undo and then make a new change, the undone entries are discarded. standard text editor behavior.

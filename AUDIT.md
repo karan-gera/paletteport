@@ -45,7 +45,7 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
 ## Documentation and product-claim fixes
 
 - [x] Correct the share-link example in `DocsOverlay.tsx`; implementation uses hyphen-separated colors, while the example uses commas.
-- [ ] Remove the stale competitor matrix and overbroad landing metadata from the alpha surface. Replacement positioning and any sourced matrix are deferred to beta task B-11.
+- [ ] Recheck competitive claims before restoring the removed landing page (B-11).
 - [x] Correct remaining user-visible capitalization that violates the lowercase UI convention.
 - [x] Make the About-page feature-request and donation language point to real destinations or remove it.
 - [x] Rewrite `TODO.md` as an active alpha/beta/v1 roadmap. Release work now has stable task IDs and acceptance criteria; speculative product work is explicitly deferred. `RELEASE_ROADMAP.html` presents the same release gates and audit findings as a read-only engineering report.

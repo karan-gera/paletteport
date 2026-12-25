@@ -1,6 +1,6 @@
 # PalettePort release TODO
 
-Last updated: 2026-09-13
+Last updated: 2026-10-05
 
 This file is the active release backlog. `AUDIT.md`, `PERFORMANCE_AUDIT.md`,
 `TESTING.md`, and `COMPETITOR_RESEARCH.md` contain the evidence behind it.
@@ -63,8 +63,8 @@ against the live GitHub Pages build. The bundle and DOM figures include the
 | Image-extraction longest task at 6x CPU | 170 ms | < 50 ms |
 | Cold/warm offline reload | fails | both pass |
 
-The static landing page reaches LCP in 772 ms on the worst profile, with 0.040
-CLS and no long tasks. The constraint is the app startup path, not the base CSS.
+The static landing page (since removed in #19) reached LCP in 772 ms on the worst
+profile, with 0.040 CLS and no long tasks. The constraint is the app startup path, not the base CSS.
 
 ### Other audit findings
 
@@ -80,7 +80,7 @@ CLS and no long tasks. The constraint is the app startup path, not the base CSS.
 - The 2026-09-12 dependency triage cleared all production and development audit
   findings without a direct-dependency major-version upgrade.
 - Competitor copy contains stale or overbroad claims. The dated evidence and safe
-  replacements are in `COMPETITOR_RESEARCH.md`.
+  replacements are in `COMPETITOR_RESEARCH.md`; the re-audit is tracked as B-11.
 - The production URL, DNS, GitHub Pages custom domain, and HTTPS redirect are live
   at `https://paletteport.app/`.
 - Mobile layout and mobile UI are explicitly outside the desktop release scope.
@@ -124,7 +124,8 @@ release issue remains.
     declares the custom domain.
   - First visits open directly into the workspace with a one-time orientation
     dialog for help and keyboard shortcuts.
-  - The optional promotional page remains directly available at `/landing/`.
+  - The optional promotional page was served at `/landing/` until #19 removed the
+    route on 2026-09-13.
   - Spaceship DNS points the apex to all four GitHub Pages addresses, `www` to
     `karan-gera.github.io`, and retains the GitHub verification TXT record.
   - GitHub verified the domain, accepted the repository custom domain, completed
@@ -148,7 +149,7 @@ release issue remains.
 - [x] **A-03 P0 — add release identity and license. ✅**
   - Add the actual MIT `LICENSE` file.
   - Choose a SemVer prerelease and align `package.json`, docs, and changelog.
-  - Release identity is `0.22.0-alpha.1`; Vite injects the package version into
+  - Release identity is `0.23.0-alpha.1`; Vite injects the package version into
     the About page and changelog so the displayed value stays aligned.
 - [x] **A-04 P0 — replace or remove dead external actions. ✅**
   - Replace `https://github.com/your-repo/issues` with the real issue tracker.
@@ -177,12 +178,6 @@ release issue remains.
     lock values.
   - Documentation, shortcut, export, dialog, and preview-control labels follow
     the lowercase convention; code output and preview artwork keep intentional case.
-- [ ] **A-07 P0 — remove stale competitor claims from the alpha surface.**
-  - Remove the existing comparison table rather than choosing replacement
-    positioning during alpha closeout.
-  - Replace the landing metadata's “unlimited” and “no limits” language and the
-    hero's “zero compromises” claim with narrow, observed product claims.
-  - The replacement matrix, sources, and marketing-copy direction move to B-11.
 - [x] **A-08 P1 — refresh the About page. ✅**
   - Rework the content and visual hierarchy around what PalettePort does, who it
     is for, the desktop-only alpha scope, browser-local storage, and project
@@ -262,9 +257,9 @@ release issue remains.
   - Activated 29 pixel-level tests, including the canvas sampling bridge and
     duplicate-centroid repair; extraction now has 100% line coverage.
 
-### Alpha verification
+### ✅ Alpha verification
 
-- [ ] **A-14 P0 — cut and verify an alpha candidate.**
+- [x] **A-14 P0 — cut and verify an alpha candidate. ✅**
   - `npm run build`, `npm run lint`, `npm test`, and `npm run test:coverage` pass.
   - Helium clean-profile smoke: add, lock, reroll, relationship, undo/redo,
     save/open, share, export, image export, gradient, extraction, reload.
@@ -273,10 +268,26 @@ release issue remains.
   - Live Pages assets and links return successfully; no unexpected third-party
     runtime requests appear.
   - Publish known alpha constraints: desktop only and no offline boot.
-  - 2026-09-13 automated candidate checks pass: build, lint with only the accepted
-    warning, 506 active tests, and coverage at 87.31% statements / 88.17% lines.
-  - Remaining work is the coordinated pointer, keyboard, accessibility,
-    reduced-motion, production-link, and network-request smoke pass.
+  - Verified `0.22.0-alpha.1` from a temporary Helium profile against the local
+    production build; the full mouse and keyboard workflows above completed,
+    including PNG extraction, clipboard sharing, downloads, and reload persistence.
+  - Added reusable modal focus containment for palette and gradient previews,
+    with regression coverage for initial focus, tab trapping, escape, and focus
+    restoration. Controlled open/save dialogs now return focus to their trigger.
+  - Transient notifications use a persistent polite status region, and the recovery
+    alert receives initial focus so VoiceOver announces both reliably.
+  - Final gates: 514 tests pass; coverage is 87.54% statements and 88.48% lines.
+    The live app, landing page, fonts, images, lazy chunks, repository, and issue
+    link return successfully, and observed app resources remain same-origin.
+  - Desktop-only and no-offline-boot constraints are published in the readme and
+    in-app about/changelog content.
+  - Helium native eyedropper sign-off is complete: a screen pixel selected through
+    the picker produced the same hex as adding that color directly.
+  - VoiceOver sign-off used macOS's AppleScript `last phrase` API. It announced the
+    save dialog and both previews as dialogs, "link copied to clipboard!" for the
+    live status update, and "something went wrong alert" for recovery. Repeated
+    tabbing stayed inside each preview; preview, open, and save focus all returned
+    to their triggers after closing.
 
 ## Public beta gate
 
@@ -326,21 +337,47 @@ release issue remains.
 - [ ] **B-10 P1 — burn down alpha feedback.**
   - Classify issues by correctness, accessibility, data loss, performance, and UX.
   - Resolve all P0/P1 items or document an explicit deferral before beta.
-- [ ] **B-11 P1 — redesign landing positioning and the competitor comparison.**
-  - Decide the marketing-copy direction after alpha feedback clarifies the
-    product's strongest positioning.
-  - Rebuild any comparison from the conservative evidence in
-    `COMPETITOR_RESEARCH.md`, with source URLs and research dates for price or quota facts.
-  - Render unknown as unknown, not as feature absence, and re-verify external
-    facts before each public release.
+- [x] **B-10a P0 — keep repeated keyboard redo synchronized with the palette. ✅**
+  - Reproduction: create history ending in a blank palette, hold <kbd>z</kbd> to
+    traverse backward, then hold <kbd>shift</kbd>+<kbd>z</kbd> to redo to the newest state.
+  - Observed: history reaches and selects the newest blank entry (for example,
+    `96/96`) while the main palette still renders colors from an older entry.
+  - Expected: every repeated undo/redo step applies the history entry selected by
+    the cursor; reaching the newest blank entry renders a blank palette.
+  - Investigate key-repeat batching/stale closures across `useKeyboardShortcuts`
+    and `useHistory`, then add a regression test that holds undo and redo through
+    the complete history, including a blank terminal state.
+  - The reducer and repeated keyboard callbacks already reached the correct cursor.
+    History navigation changed colors without reconciling their parallel IDs and
+    lock state, producing missing or duplicate animation keys as palette sizes changed.
+  - History snapshots now store colors and animation IDs atomically; locks are keyed
+    by those IDs so they follow colors through reorder, delete, undo, and redo.
+  - History navigation advances a projection epoch only when the ordered color IDs
+    change. That replaces the palette layout group to clear interrupted exits while
+    same-topology undo/redo and normal add, delete, edit, preset, or reroll changes
+    retain their animation tree. Legacy color-only history migrates to version 2.
+  - Added a 96-entry varying-size undo/redo regression ending on a blank palette,
+    metadata uniqueness and migration checks, lock-identity coverage, and a rendered
+    regression that distinguishes normal animation continuity from history isolation.
+- [ ] **B-11 P0 — re-audit and rebuild competitor claims (re-audit pending).**
+  - Moved from alpha (formerly A-07) on 2026-10-05 by owner decision: the current
+    alpha surface is acceptable, so the competitor work no longer gates alpha.
+  - The “what we give free” comparison table no longer ships; it was removed with
+    the `/landing/` route in #19.
+  - Re-audit `COMPETITOR_RESEARCH.md` before any comparison or competitive claim
+    returns: re-verify prices, quotas, and plan limits against first-party sources,
+    recording source URLs and research dates.
+  - Render unknown as unknown, not as feature absence.
+  - Re-review the `index.html` description, Open Graph, and Twitter copy
+    (“unlimited”, “no limits”) in the same audit.
 
 ## v1 gate
 
 - [x] **V-01 P0 — stabilize the production address. ✅**
   - Complete DNS/base-path/canonical work for the selected URL.
-  - Verify direct app, landing, share, and offline navigation URLs.
+  - Verify direct app, share, and offline navigation URLs.
   - `paletteport.app`, `www` redirection, root deployment, canonical metadata,
-    direct app/share navigation, and the optional landing path are live and verified.
+    direct app/share navigation are live and verified.
   - Offline navigation remains owned by B-04 and does not reopen the address decision.
 - [ ] **V-02 P0 — finalize release metadata.**
   - Remove prerelease suffix; align package, changelog, Help/About, and tags.
@@ -374,8 +411,12 @@ promoted into a release gate.
 - Keyboard color reordering after a deliberate focus model is defined.
 - Community accounts, backend, payments, moderation, and enterprise features.
 - Select a support or donation platform before adding donation controls or copy.
-- Landing-page analytics.
-- Keep the landing page outside the app bundle; it remains the fastest measured surface.
+- Landing-page redesign or analytics.
+  - The static page and its comparison table were removed with the `/landing/`
+    route in #19; any landing page must be redesigned before it returns.
+  - Move competitive positioning to the landing page rather than About; rebuild
+    any comparison only from the B-11 re-audit.
+  - Keep it outside the app bundle; it remains the fastest measured surface.
 
 ## Release checklist template
 
