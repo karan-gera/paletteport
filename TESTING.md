@@ -81,10 +81,13 @@ A successful HTTP response alone cannot verify a workflow.
   and string-valued tags. Attempt a save. Verify draft retention, exact raw
   backup, cancel without changes and confirmed repair keeping the good record.
   Check that unrelated keys survive and a stale confirmation is rejected.
-- **#35 accessibility** — `node scripts/accessibility-check.mjs http://localhost:5173/`.
-  The script intercepts a dev module to delay contrast results. Check focus
+- **#35 accessibility** — `node scripts/accessibility-check.mjs http://localhost:5173/`
+  and `node scripts/preview-accessibility-check.mjs http://localhost:5173/`.
+  The first script intercepts a dev module to delay contrast results. Check focus
   return, Tab in both directions, Escape, native activation, named controls,
-  status text, contrast scrolling and reduced motion.
+  status text, contrast scrolling and reduced motion. The second checks headline
+  and subtitle alignment, visible keyboard focus and focus return after editing
+  in the hero, editorial and poster preview layouts.
 - **All branches** — add and lock colors, reroll, edit, undo and redo, save,
   reopen, share, export a palette and PNG, then reload. Check that shortcuts
   leave text input alone. Extract an opaque red/blue image and expect two
