@@ -57,6 +57,11 @@ export default function KeyboardHints({ visible, onToggle, colorCount }: Keyboar
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-50 pointer-events-none">
       <div
+        role="region"
+        aria-label="keyboard shortcuts"
+        aria-hidden={!visible}
+        tabIndex={visible ? 0 : undefined}
+        inert={!visible}
         className={`flex w-max max-w-[calc(100vw-2rem)] flex-wrap gap-5 px-4 py-3 bg-card border rounded-lg shadow-lg transition-all duration-300 ease-out reduced-motion-instant overflow-y-auto max-h-[calc(100vh-8rem)] pointer-events-auto ${
           visible
             ? 'opacity-100 translate-y-0'

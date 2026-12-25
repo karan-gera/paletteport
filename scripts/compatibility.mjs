@@ -31,6 +31,33 @@ async function fits(locator) {
   }), 'clipped ' + locator)
 }
 
+async function shortcuts(page) {
+  const panel = page.getByRole('region', { name: 'keyboard shortcuts' })
+  await page.keyboard.press('/')
+  await fits(panel)
+  const element = await panel.elementHandle()
+  assert.equal(await panel.evaluate(el => el.tabIndex), 0)
+  if (page.viewportSize().width === 640) {
+    await page.getByRole('button', { name: /^hide/ }).focus()
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await panel.evaluate(el => el === document.activeElement), 'tab into shortcuts')
+    assert.ok(await panel.evaluate(el => el.scrollHeight > el.clientHeight))
+    await page.keyboard.press('End')
+    await page.waitForFunction(el => el.scrollTop > 0 &&
+      el.scrollHeight - el.scrollTop <= el.clientHeight + 1, element)
+    const last = panel.getByRole('heading', { name: 'general' }).locator('..')
+    assert.ok(await last.evaluate(group => {
+      const bounds = group.parentElement.getBoundingClientRect()
+      const rect = group.getBoundingClientRect()
+      return rect.top >= bounds.top && rect.bottom <= bounds.bottom
+    }), 'final shortcut group in view')
+  }
+  await page.keyboard.press('/')
+  await panel.waitFor({ state: 'hidden' })
+  assert.ok(await element.evaluate(el => el.inert && el.tabIndex < 0))
+  await element.dispose()
+}
+
 async function workspace(page) {
   const button = name => page.getByRole('button', { name, exact: true })
   const dialog = page.getByRole('dialog')
@@ -63,11 +90,7 @@ async function workspace(page) {
     }, font)
     console.log(font, status)
   }
-  await page.keyboard.press('/')
-  const panel = page.getByRole('heading', { name: 'general', exact: true }).locator('../..')
-  await fits(panel)
-  await page.keyboard.press('/')
-  await panel.waitFor({ state: 'hidden' })
+  await shortcuts(page)
 
   const actions = page.locator('#palette-container [data-palette-control]')
   assert.equal(await actions.count(), 25)

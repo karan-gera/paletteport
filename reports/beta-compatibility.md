@@ -40,3 +40,7 @@ Playwright 1.66.1 on macOS 26.6.2 arm64, Node 24.24.0. Each cell starts in a new
 All 12 cells passed the interaction and layout checks. Both regular fonts loaded in Chromium and WebKit. Firefox used optional fallback for both in every cell and successfully decoded both underlying files. All three worker update and warm offline tests passed.
 
 Build and dev-server smoke passed. Lint exited successfully with the existing CircleWipeOverlay effect warning. Vitest with coverage and two workers passed 580 tests with four TODOs. Statements 90.02%, branches 83.58%, functions 91.93%, lines 91.16%. The coordinator handles the separate timed startup suite on the combined branch due to local CPU contention.
+
+### Keyboard scrolling follow-up
+
+A targeted dev-server run at 640 × 400 passed in Chromium, Firefox and WebKit. With the panel open, Shift+Tab from the hide button focuses the scroll region. End reaches the bottom and the complete general group fits inside the panel. Closing with `/` removes the region from the accessibility tree and leaves the container inert with no tab stop. The regression is part of the 200% compatibility case.
