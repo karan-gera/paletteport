@@ -52,9 +52,9 @@ Isolated Chromium, local production build, five-color link, 1.6 Mbps download an
 | Initial JavaScript | 172 KB gzip | <= 175 KB gzip |
 | Initial page transfer before background installation | 266 KB | <= 275 KB |
 | Initial DOM | 458 elements | < 700 elements |
-| Median LCP | 1.75 s | < 2.5 s |
+| Median LCP | 1.772 s | < 2.5 s |
 | Median CLS | 0 | < 0.05 |
-| Median blocking | 176 ms | < 200 ms |
+| Median blocking | 185 ms | < 200 ms |
 | Cold restart and warm reload after online setup | passed | both pass |
 
 ### Other audit findings
