@@ -317,12 +317,6 @@
   transition: none;
 }
 
-/* Keep the functional height transition available, but do not let this fixed
-   background trail the body during a coordinated theme fade. */
-[data-theme-fading] .theme-background-surface {
-  transition-property: height;
-}
-
 [data-cvd="deuteranopia"] .cvd-color {
   filter: url(#cvd-deuteranopia);
 }
