@@ -99,7 +99,7 @@ public/
 
 ## Runtime data model
 
-Palette data stays in the browser. The primary `localStorage` records are:
+Saves are local to this site and browser profile. Export a backup before clearing site data or switching profiles. The primary `localStorage` records are:
 
 | Key | Contents |
 | --- | --- |
@@ -114,6 +114,8 @@ Shared palettes use URL query parameters rather than server storage:
 ```text
 ?colors=ff5733-3498db-2ecc71&locked=1-0-1
 ```
+
+Anyone with the link can see its colors. Query strings may appear in browser history and host logs. Sharing an entirely unlocked palette omits `locked`, so it reopens with every color locked.
 
 The saved-palette backup format is versioned as `1.0` JSON. Import code performs structural validation and migrates older records that do not have tags.
 
@@ -131,7 +133,7 @@ src/__tests__/hooks/useHistory.test.ts
 
 The suite runs in jsdom with shared setup from `src/__tests__/setup.ts`. Coverage includes `src/helpers`, `src/hooks`, and `src/lib`, with enforced thresholds configured in `vitest.config.ts`. Browser-owned APIs such as canvas image decoding, downloads, clipboard access, and the EyeDropper API still require an isolated Chromium smoke test.
 
-See [TESTING.md](TESTING.md) for the test inventory, regression rationale, mocks, and browser-review cases.
+See [TESTING.md](TESTING.md) for branch-specific commands, coverage scope and manual checks.
 
 ## Contribution conventions
 
@@ -149,7 +151,7 @@ Read [AGENTS.md](AGENTS.md) for the completion checklist and workflow, and [CLAU
 
 The current desktop application supports:
 
-- palette generation from seven color relationships and eight presets
+- palette generation up to ten colors from seven color relationships and eight presets
 - lock-aware rerolling, direct editing, variations, reordering, and session history
 - saved palettes with tags, collections, JSON backup, and URL sharing
 - CSS, JSON, Tailwind, SCSS, image, and art-application export paths
@@ -162,16 +164,16 @@ The in-app help overlay is the canonical user-facing reference for workflows and
 
 ## Release status
 
-The project is in public alpha. Release gates, audit findings, performance work, and deferred mobile scope are tracked in [TODO.md](TODO.md), [AUDIT.md](AUDIT.md), and [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md).
+The public alpha was observed at `0.23.0-alpha.1` on 2026-12-25. The beta sprint spans separate unmerged PRs. See [TODO.md](TODO.md) for branch evidence and outstanding gates, [the roadmap](RELEASE_ROADMAP.html) for a filterable snapshot and [TESTING.md](TESTING.md) for reproduction steps.
 
 ## License
 
 [MIT](LICENSE) © 2026 Kaydigit LLC
 
-## Offline production builds
+## Offline candidate builds
 
-The postbuild script hashes the worker source and the app files, then emits a versioned service worker. The first online load installs the shell, fonts and app chunks in Cache Storage. Browser storage limits or eviction can interrupt offline availability. The application keeps saved palettes separately in local storage.
+The public alpha check returned 404 for `/sw.js`. The #28 production build generates a versioned service worker during postbuild. Development mode does not register it.
 
-Updates wait for existing tabs to close before removing older PalettePort caches. Close all tabs and reopen after an online visit to activate an update. To roll back, redeploy the previous complete build, including its worker, and follow the same update cycle. Development mode does not register a worker.
+Open the built app online first and let installation finish. Storage limits or eviction can prevent offline access. #32 changes optional preview fonts to download on demand. Select a desired face online after installation and again after updates, or a fallback may appear offline.
 
-The browser check samples three fresh desktop contexts per route (blank and five-color share) with 150 ms latency, 1.6 Mbps download and 4× CPU slowdown. It measures initial page resources separately from background service worker installation. Byte and DOM limits use the largest sample. Timing and layout limits use the median. Offline checks use a separate persistent temporary profile with an online installation before warm reload and offline browser restart.
+Updates wait for existing tabs to close. Allow the update to install online, close all app tabs, then reopen. The local rollback check in #32 uses a complete previous worker-enabled build. Rollback to a deployment without a worker remains unverified.
