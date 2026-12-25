@@ -13,7 +13,7 @@ class SurfaceBoundary extends Component<BoundaryProps, { failed: boolean }> {
     return (
       <span role="alert" className="relative z-50 bg-background p-2 text-xs">
         could not open this tool. check your connection.{' '}
-        <button className="underline" onClick={() => {
+        <button type="button" data-surface-retry className="underline" onClick={() => {
           this.props.retry()
           this.setState({ failed: false })
         }}>try again</button>
