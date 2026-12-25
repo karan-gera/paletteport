@@ -35,18 +35,19 @@ export default function PaletteHistory({ history, currentIndex, expanded, onTogg
     const el = scrollRef.current
     if (!el) return
     el.addEventListener('scroll', updateScrollState, { passive: true })
-    updateScrollState()
     return () => el.removeEventListener('scroll', updateScrollState)
   }, [updateScrollState])
 
-  // Re-check overflow indicators when panel opens
+  // The collapsed track has no thumbnails. Reading its width forces startup layout.
   useEffect(() => {
-    if (expanded) requestAnimationFrame(updateScrollState)
+    if (!expanded) return
+    const frame = requestAnimationFrame(updateScrollState)
+    return () => cancelAnimationFrame(frame)
   }, [expanded, updateScrollState])
 
   // Scroll to end when a new entry is pushed
   useEffect(() => {
-    if (history.length > prevLengthRef.current) {
+    if (expandedRef.current && history.length > prevLengthRef.current) {
       requestAnimationFrame(() => {
         const el = scrollRef.current
         if (!el) return

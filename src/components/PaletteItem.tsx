@@ -19,14 +19,21 @@ function subscribeNames(listener: () => void) {
 
 // Listen before the first swatch mounts so the first add command loads names too.
 const interaction = new AbortController()
-function loadNames() {
-  interaction.abort()
+let loadingNames = false
+function loadNames(event: Event) {
+  if (loadingNames || nameDatabase || (event instanceof KeyboardEvent && event.repeat)) return
+  loadingNames = true
+  // After a failure, retry only on deliberate input or reconnection.
+  window.removeEventListener('pointermove', loadNames)
   import('@/helpers/colorNaming').then(module => {
+    interaction.abort()
     nameDatabase = module
     listeners.forEach(listener => listener())
-  }).catch(() => { /* retain basic names if the network is unavailable */ })
+  }).catch(() => {
+    loadingNames = false
+  })
 }
-for (const event of ['pointermove', 'pointerdown', 'keydown']) {
+for (const event of ['pointermove', 'pointerdown', 'keydown', 'online']) {
   window.addEventListener(event, loadNames, { signal: interaction.signal })
 }
 
@@ -198,9 +205,28 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
           layout={!prefersReducedMotion}
           transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
           className="relative flex items-center justify-center"
+          onBlur={(event) => {
+            if (event.target !== inputRef.current && !event.target.matches('[data-surface-retry]')) return
+            const editor = event.currentTarget
+            requestAnimationFrame(() => {
+              const active = document.activeElement
+              if (active === inputRef.current || active?.closest('[data-slot="popover-content"]')) return
+              if (editor.contains(active) && active?.matches('[data-surface-retry]')) return
+              onEditCancel()
+            })
+          }}
         >
           {isEditing && (
-            <div className="absolute right-full mr-1.5 flex items-center gap-1">
+            <div
+              className="absolute right-full mr-1.5 flex items-center gap-1"
+              onMouseDown={(event) => {
+                if ((event.target as Element).closest('[data-surface-retry]')) event.preventDefault()
+              }}
+              onClickCapture={(event) => {
+                // Return keyboard focus before the retry button unmounts.
+                if ((event.target as Element).closest('[data-surface-retry]')) inputRef.current?.focus()
+              }}
+            >
               {hasEyeDropper && (
                 <button
                   type="button"
@@ -235,12 +261,6 @@ export default function PaletteItem({ color, isLocked, isEditing, onEditStart, o
                   value={editValue}
                   onChange={handleEditChange}
                   onKeyDown={handleEditKeyDown}
-                  onBlur={() => {
-                    requestAnimationFrame(() => {
-                      if (document.activeElement?.closest('[data-slot="popover-content"]')) return
-                      onEditCancel()
-                    })
-                  }}
                   aria-label={`hex value for ${color}`}
                   className="font-mono text-xs text-muted-foreground uppercase bg-transparent outline-none w-[6ch] p-0 border-0"
                   maxLength={6}
