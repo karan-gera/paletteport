@@ -174,40 +174,19 @@ describe('generateGradientSVGFile', () => {
 // ─── generateGradientTailwind ─────────────────────────────────────────────────
 
 describe('generateGradientTailwind', () => {
-  it('2 stops: produces from and to, no via', () => {
-    const result = generateGradientTailwind(makeConfig(TWO_COLORS, TWO_IDS, 90))
-    expect(result.css).toContain('from-[')
-    expect(result.css).toContain('to-[')
-    expect(result.css).not.toContain('via-[')
-    expect(result.warning).toBeUndefined()
+  it.each([0, 90, 180, 270])('keeps css interpolation at %d degrees', angle => {
+    for (const config of [
+      makeConfig(TWO_COLORS, TWO_IDS, angle),
+      makeConfig(THREE_COLORS, THREE_IDS, angle),
+      makeConfig(FIVE_COLORS, FIVE_IDS, angle),
+    ]) {
+      const result = generateGradientTailwind(config)
+      expect(result.css).toBe(`bg-[${generateLinearGradientCSS(config).replaceAll(' ', '_')}]`)
+    }
   })
 
-  it('3 stops: produces from, via, and to', () => {
-    const result = generateGradientTailwind(makeConfig(THREE_COLORS, THREE_IDS, 90))
-    expect(result.css).toContain('from-[')
-    expect(result.css).toContain('via-[')
-    expect(result.css).toContain('to-[')
-    expect(result.warning).toBeUndefined()
-  })
-
-  it('4+ stops: includes a warning', () => {
+  it('explains the arbitrary value for more than three stops', () => {
     const result = generateGradientTailwind(makeConfig(FIVE_COLORS, FIVE_IDS, 90))
-    expect(result.warning).toBeDefined()
-    expect(result.warning!.length).toBeGreaterThan(0)
-  })
-
-  it('angle 90 maps to bg-gradient-to-r', () => {
-    const result = generateGradientTailwind(makeConfig(TWO_COLORS, TWO_IDS, 90))
-    expect(result.css).toContain('bg-gradient-to-r')
-  })
-
-  it('angle 180 maps to bg-gradient-to-b', () => {
-    const result = generateGradientTailwind(makeConfig(TWO_COLORS, TWO_IDS, 180))
-    expect(result.css).toContain('bg-gradient-to-b')
-  })
-
-  it('angle 0 maps to bg-gradient-to-t', () => {
-    const result = generateGradientTailwind(makeConfig(TWO_COLORS, TWO_IDS, 0))
-    expect(result.css).toContain('bg-gradient-to-t')
+    expect(result.warning).toContain('every color stop')
   })
 })

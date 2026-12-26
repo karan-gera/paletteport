@@ -1,3 +1,5 @@
+import { samplingRect, wholeImage, type ImageRegion } from '@/helpers/imageRegion'
+import { RegionControls, RegionPreview } from './ExtractionRegion'
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Upload, ImageIcon } from 'lucide-react'
@@ -13,25 +15,29 @@ class InvalidImage extends Error {}
 
 // Workers cannot reliably decode SVG blobs. Rasterize only this format at
 // sampling resolution, then use the same worker for sampling and clustering.
-async function svgPixels(url: string, signal: AbortSignal) {
+async function svgPixels(url: string, region: ImageRegion, signal: AbortSignal) {
   const image = new Image()
   image.src = url
   try { await image.decode() } catch { throw new InvalidImage() }
   signal.throwIfAborted()
-  const scale = Math.min(1, 150 / Math.max(image.width, image.height))
+  const { x, y, sourceWidth, sourceHeight, width, height } = samplingRect(image.naturalWidth, image.naturalHeight, region)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(image.width * scale))
-  canvas.height = Math.max(1, Math.round(image.height * scale))
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  // Chromium interprets source rectangles inconsistently for viewBox-only SVGs.
+  // Draw the whole viewport and let the sampling canvas clip the selected area.
+  const scaleX = width / sourceWidth
+  const scaleY = height / sourceHeight
+  ctx.drawImage(image, -x * scaleX, -y * scaleY, image.naturalWidth * scaleX, image.naturalHeight * scaleY)
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data
 }
 
-async function extractColorsFromImage(file: File, url: string, signal: AbortSignal): Promise<string[]> {
+async function extractColorsFromImage(file: File, url: string, region: ImageRegion, signal: AbortSignal): Promise<string[]> {
   const payload = file.type === 'image/svg+xml'
-    ? await svgPixels(url, signal)
-    : { bytes: await file.arrayBuffer(), type: file.type }
+    ? await svgPixels(url, region, signal)
+    : { bytes: await file.arrayBuffer(), type: file.type, region }
   signal.throwIfAborted()
   const worker = new Worker(new URL('./extraction.worker.ts', import.meta.url), { type: 'module' })
   let abort: () => void = () => {}
@@ -53,7 +59,9 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [imageSrc, setImageSrc] = useState<string | null>(null)
+  const [source, setSource] = useState<{ file: File; url: string } | null>(null)
+  const imageSrc = source?.url
+  const [region, setRegion] = useState<ImageRegion>(wholeImage)
   const extraction = useRef<AbortController | null>(null)
   const objectUrlRef = useRef<string | null>(null)
   const [extracted, setExtracted] = useState<string[]>([])
@@ -68,12 +76,8 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
     }
   }, [])
 
-  const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return
-    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
-    const url = URL.createObjectURL(file)
-    objectUrlRef.current = url
-    setImageSrc(url)
+  const extract = useCallback((file: File, url: string, region: ImageRegion) => {
+    setRegion(region)
     setExtracted([])
     setSelected(new Set())
     setIsExtracting(true)
@@ -81,7 +85,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
     extraction.current?.abort()
     const controller = new AbortController()
     extraction.current = controller
-    extractColorsFromImage(file, url, controller.signal).then(colors => {
+    extractColorsFromImage(file, url, region, controller.signal).then(colors => {
       if (controller.signal.aborted) return
       if (!colors.length) throw new InvalidImage()
       setExtracted(colors)
@@ -90,11 +94,24 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
     }).catch(error => {
       if (controller.signal.aborted) return
       setExtractError(error instanceof InvalidImage
-        ? 'could not load image — try a different file'
+        ? 'could not load image or find visible colors — try another region or file'
         : 'extraction unavailable — check your connection and try again')
       setIsExtracting(false)
     })
   }, [])
+
+  const loadFile = useCallback((file: File) => {
+    if (!file.type.startsWith('image/')) return
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
+    const url = URL.createObjectURL(file)
+    objectUrlRef.current = url
+    setSource({ file, url })
+    extract(file, url, wholeImage)
+  }, [extract])
+
+  function extractRegion(next: ImageRegion) {
+    if (source) extract(source.file, source.url, next)
+  }
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -160,11 +177,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
           onClick={() => fileInputRef.current?.click()}
         >
           {imageSrc ? (
-            <img
-              src={imageSrc}
-              alt="uploaded"
-              className="max-h-full max-w-full rounded-lg object-contain pointer-events-none"
-            />
+            <RegionPreview key={imageSrc} url={imageSrc} region={region} onExtract={extractRegion} />
           ) : (
             <>
               <div className="flex items-center gap-2 text-muted-foreground">
@@ -181,6 +194,11 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
           )}
         </div>
       </motion.div>
+
+      {imageSrc && (
+        <RegionControls key={imageSrc} region={region} onExtract={extractRegion}
+          onBrowse={() => fileInputRef.current?.click()} />
+      )}
 
       <input
         ref={fileInputRef}

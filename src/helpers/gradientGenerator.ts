@@ -1,5 +1,7 @@
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+export const MAX_GRADIENT_STOPS = 51
+
 export type GradientStop = {
   id: string
   position: number // 0–100
@@ -15,8 +17,15 @@ export type LinearGradientConfig = {
   stops: GradientStop[]
 }
 
-// Union for future radial/conic types
-export type GradientConfig = LinearGradientConfig
+export type GradientGeometry = {
+  type: 'linear' | 'radial' | 'conic'
+  x: number
+  y: number
+  shape: 'circle' | 'ellipse'
+}
+
+export type GradientConfig = GradientGeometry & Pick<LinearGradientConfig, 'angle' | 'stops'>
+type ExportConfig = GradientConfig | LinearGradientConfig
 
 // ─── Initialization ───────────────────────────────────────────────────────────
 
@@ -57,30 +66,43 @@ function sortedStops(stops: GradientStop[]): GradientStop[] {
   return [...stops].sort((a, b) => a.position - b.position)
 }
 
-// Convert CSS angle (clockwise from "to top") to SVG x1/y1/x2/y2 percentages
-function angleToSVGCoords(angle: number): {
-  x1: number
-  y1: number
-  x2: number
-  y2: number
-} {
-  const rad = (angle * Math.PI) / 180
-  const toX = Math.sin(rad)
-  const toY = -Math.cos(rad)
-  return {
-    x1: 50 - 50 * toX,
-    y1: 50 - 50 * toY,
-    x2: 50 + 50 * toX,
-    y2: 50 + 50 * toY,
-  }
+// CSS projects the corners onto the gradient line through the center.
+function linearEndpoints(angle: number, width: number, height: number) {
+  const radians = angle * Math.PI / 180
+  const x = Math.sin(radians)
+  const y = -Math.cos(radians)
+  const half = (width * Math.abs(x) + height * Math.abs(y)) / 2
+  return [width / 2 - x * half, height / 2 - y * half,
+    width / 2 + x * half, height / 2 + y * half] as const
+}
+
+// The default CSS size is farthest-corner. For ellipses the aspect ratio
+// comes from farthest-side, then both axes grow until they reach that corner.
+function radialAxes(config: GradientConfig, width: number, height: number) {
+  const cx = width * config.x / 100
+  const cy = height * config.y / 100
+  const dx = Math.max(cx, width - cx)
+  const dy = Math.max(cy, height - cy)
+  const radius = Math.hypot(dx, dy)
+  const rx = config.shape === 'circle' ? radius : dx * Math.SQRT2
+  const ry = config.shape === 'circle' ? radius : dy * Math.SQRT2
+  return { cx, cy, rx, ry }
 }
 
 // ─── CSS ─────────────────────────────────────────────────────────────────────
 
 export function generateLinearGradientCSS(config: LinearGradientConfig): string {
+  return generateGradientCSS(config)
+}
+
+export function generateGradientCSS(config: ExportConfig): string {
   const stopList = sortedStops(config.stops)
     .map(s => `${s.hex} ${s.position}%`)
     .join(', ')
+  if (config.type !== 'linear') {
+    const prefix = config.type === 'radial' ? config.shape : `from ${config.angle}deg`
+    return `${config.type}-gradient(${prefix} at ${config.x}% ${config.y}%, ${stopList})`
+  }
   return `linear-gradient(${config.angle}deg, ${stopList})`
 }
 
@@ -95,21 +117,32 @@ function exportDimensions(aspectRatio: number): { width: number; height: number 
 }
 
 export function generateGradientSVGFile(
-  config: LinearGradientConfig,
+  config: ExportConfig,
   aspectRatio = 16 / 9,
 ): string {
-  const { x1, y1, x2, y2 } = angleToSVGCoords(config.angle)
+  if (config.type === 'conic') throw new Error('svg does not support conic gradients')
   const stops = sortedStops(config.stops)
   const { width, height } = exportDimensions(aspectRatio)
   const stopElements = stops
     .map(s => `    <stop offset="${s.position}%" stop-color="${s.hex}"/>`)
     .join('\n')
 
+  let definition: string
+  if (config.type === 'radial') {
+    const { cx, cy, rx, ry } = radialAxes(config, width, height)
+    definition = `<radialGradient id="grad" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${cx} ${cy}) scale(${rx} ${ry})">
+${stopElements}
+    </radialGradient>`
+  } else {
+    const [x1, y1, x2, y2] = linearEndpoints(config.angle, width, height)
+    definition = `<linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+${stopElements}
+    </linearGradient>`
+  }
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
   <defs>
-    <linearGradient id="grad" x1="${x1.toFixed(2)}%" y1="${y1.toFixed(2)}%" x2="${x2.toFixed(2)}%" y2="${y2.toFixed(2)}%">
-${stopElements}
-    </linearGradient>
+    ${definition}
   </defs>
   <rect width="${width}" height="${height}" fill="url(#grad)"/>
 </svg>`
@@ -118,7 +151,7 @@ ${stopElements}
 // ─── PNG strip ───────────────────────────────────────────────────────────────
 
 export async function generateGradientPNGStrip(
-  config: LinearGradientConfig,
+  config: ExportConfig,
   aspectRatio = 16 / 9,
 ): Promise<Blob> {
   const { width, height } = exportDimensions(aspectRatio)
@@ -127,24 +160,26 @@ export async function generateGradientPNGStrip(
   canvas.height = height
   const ctx = canvas.getContext('2d')!
 
-  const cx = width / 2
-  const cy = height / 2
-  const diagonal = Math.sqrt(width * width + height * height) / 2
-  const rad = (config.angle * Math.PI) / 180
-
-  const grad = ctx.createLinearGradient(
-    cx - Math.sin(rad) * diagonal,
-    cy + Math.cos(rad) * diagonal,
-    cx + Math.sin(rad) * diagonal,
-    cy - Math.cos(rad) * diagonal,
-  )
+  let grad: CanvasGradient
+  let fillHeight = height
+  if (config.type === 'radial') {
+    const { cx, cy, rx, ry } = radialAxes(config, width, height)
+    ctx.scale(1, ry / rx)
+    fillHeight = height * rx / ry
+    grad = ctx.createRadialGradient(cx, cy * rx / ry, 0, cx, cy * rx / ry, rx)
+  } else if (config.type === 'conic') {
+    grad = ctx.createConicGradient((config.angle - 90) * Math.PI / 180,
+      width * config.x / 100, height * config.y / 100)
+  } else {
+    grad = ctx.createLinearGradient(...linearEndpoints(config.angle, width, height))
+  }
 
   for (const stop of sortedStops(config.stops)) {
     grad.addColorStop(stop.position / 100, stop.hex)
   }
 
   ctx.fillStyle = grad
-  ctx.fillRect(0, 0, width, height)
+  ctx.fillRect(0, 0, width, fillHeight)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -156,53 +191,17 @@ export async function generateGradientPNGStrip(
 
 // ─── Tailwind ────────────────────────────────────────────────────────────────
 
-const TAILWIND_DIRECTIONS: Array<[min: number, max: number, cls: string]> = [
-  [0, 22, 'to-t'],
-  [23, 67, 'to-tr'],
-  [68, 112, 'to-r'],
-  [113, 157, 'to-br'],
-  [158, 202, 'to-b'],
-  [203, 247, 'to-bl'],
-  [248, 292, 'to-l'],
-  [293, 337, 'to-tl'],
-  [338, 360, 'to-t'],
-]
-
-function angleToTailwindDirection(angle: number): string {
-  const a = ((angle % 360) + 360) % 360
-  for (const [min, max, cls] of TAILWIND_DIRECTIONS) {
-    if (a >= min && a <= max) return cls
-  }
-  return 'to-r'
-}
-
 export type TailwindGradientResult = {
   css: string
   warning?: string
 }
 
 export function generateGradientTailwind(
-  config: LinearGradientConfig,
+  config: ExportConfig,
 ): TailwindGradientResult {
-  const stops = sortedStops(config.stops)
-  const dir = angleToTailwindDirection(config.angle)
-
-  if (stops.length === 2) {
-    return {
-      css: `bg-gradient-${dir} from-[${stops[0].hex}] to-[${stops[stops.length - 1].hex}]`,
-    }
-  }
-
-  if (stops.length === 3) {
-    return {
-      css: `bg-gradient-${dir} from-[${stops[0].hex}] via-[${stops[1].hex}] to-[${stops[2].hex}]`,
-    }
-  }
-
-  // >3 stops: use first, middle, last with a warning
-  const mid = stops[Math.floor(stops.length / 2)]
+  // Keep the CSS interpolation space even when Tailwind defaults to oklab.
   return {
-    css: `bg-gradient-${dir} from-[${stops[0].hex}] via-[${mid.hex}] to-[${stops[stops.length - 1].hex}]`,
-    warning: `tailwind only supports 3 color stops (from/via/to). showing stops 1, ${Math.floor(stops.length / 2) + 1}, and ${stops.length} of ${stops.length}.`,
+    css: `bg-[${generateGradientCSS(config).replaceAll(' ', '_')}]`,
+    warning: config.stops.length > 3 ? 'uses an arbitrary value to keep every color stop.' : undefined,
   }
 }

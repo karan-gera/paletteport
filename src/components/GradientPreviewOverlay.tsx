@@ -3,11 +3,15 @@ import { X } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useModalOverlayFocus } from '@/hooks/useModalOverlayFocus'
 
+import { generateGradientCSS, type GradientConfig } from '@/helpers/gradientGenerator'
+
 type GradientPreviewOverlayProps = {
+  config: GradientConfig
+  aspectRatio: number
   onClose: () => void
 }
 
-export default function GradientPreviewOverlay({ onClose }: GradientPreviewOverlayProps) {
+export default function GradientPreviewOverlay({ onClose, config, aspectRatio }: GradientPreviewOverlayProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const overlayRef = useModalOverlayFocus({ onClose })
   return (
@@ -24,11 +28,12 @@ export default function GradientPreviewOverlay({ onClose }: GradientPreviewOverl
       transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
       onClick={onClose}
     >
-      {/* Content area — placeholder until modes are implemented */}
       <div className="flex-1 flex items-center justify-center">
-        <p className="font-mono text-sm text-muted-foreground lowercase">
-          gradient preview — coming soon
-        </p>
+        <div className="cvd-color" style={{
+          width: `min(100%, calc((100dvh - 3.5rem) * ${aspectRatio}))`,
+          aspectRatio,
+          background: generateGradientCSS(config),
+        }} />
       </div>
 
       {/* Bottom bar */}

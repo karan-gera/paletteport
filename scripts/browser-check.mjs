@@ -243,7 +243,17 @@ async function extraction() {
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#cc3311"/></svg>'),
   })
   await page.getByLabel('#cc3311', { exact: true }).waitFor()
-  console.log('svg worker extraction passed')
+  await input.setInputFiles({
+    name: 'split.svg', mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="50" height="50" fill="red"/><rect x="50" width="50" height="50" fill="blue"/></svg>'),
+  })
+  await page.getByLabel('#ff0000', { exact: true }).waitFor()
+  await page.getByText('region bounds (%)').click()
+  await page.getByLabel('left', { exact: true }).fill('60')
+  await page.getByRole('button', { name: 'extract region' }).click()
+  await page.getByLabel('#ff0000', { exact: true }).waitFor({ state: 'hidden' })
+  await page.getByLabel('#0000ff', { exact: true }).waitFor()
+  console.log('svg worker extraction and viewbox crop passed')
   await page.close()
 }
 

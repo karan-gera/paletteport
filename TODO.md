@@ -40,7 +40,7 @@ Update this file when work lands; do not add duplicate speculative plans here.
 
 ### Test baseline
 
-- 580 active cases and four deferred gradient cases. The helper and hook suite covers over 90% of lines, including 97% of useHistory.
+- The four deferred gradient cases now run with the helper suite. The helper and hook suite covers over 90% of lines, including 97% of useHistory.
 - Clean local build and lint with the accepted CircleWipeOverlay warning.
 
 ### Performance baseline
@@ -389,6 +389,21 @@ release issue remains.
   - Re-verify competitor plan claims and source dates.
   - Check every external link and every public privacy/storage/offline claim.
 
+### ✅ Extract colors from image regions
+
+- [x] Sample a rectangle by dragging or entering percentage bounds.
+  - Crop the original image before sampling. Small selections keep every pixel.
+
+### ✅ Round-trip palette files
+
+- [x] Download code formats and import swatches in nine formats.
+  - Read up to ten opaque RGB swatches locally and save a new library palette. Code and Procreate files use the app’s export layout.
+
+### ✅ Edit radial and conic gradients
+
+- [x] Edit radial and conic gradients or paste css gradient values.
+  - Persist shape and center, preview and export the result, and import hex stops. Conic SVG is unavailable. The four gradient tests deferred in B-07 are now active.
+
 ## Deferred beyond desktop v1
 
 These items are recorded but do not block alpha, beta, or v1 unless explicitly
@@ -397,7 +412,7 @@ promoted into a release gate.
 - Mobile UI/responsive redesign and real-device QA.
 - Dynamic per-palette Open Graph images and Cloudflare bot rewriting.
 - IndexedDB migration unless measured storage pressure justifies it.
-- Radial/conic gradients and additional `.ggr` / `.grd` exports.
+- Additional `.ggr` / `.grd` exports.
 - Expanded preview role set, preview CSS-variable export, and gradient preview modes.
 - Keyboard color reordering after a deliberate focus model is defined.
 - Community accounts, backend, payments, moderation, and enterprise features.

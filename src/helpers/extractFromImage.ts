@@ -41,6 +41,13 @@ export function sampleImagePixels(
   return sampledPixels
 }
 
+// Keep all pixels when the crop fits the normal 150 × 150 sampling budget.
+// A fixed stride can skip the only visible pixel in a small transparent crop.
+export function quantizeCrop(pixels: Uint8ClampedArray): string[] {
+  const maxSamples = 150 * 150 / DEFAULT_PIXEL_STRIDE
+  return quantizeImagePixels(pixels.length / 4 <= maxSamples ? pixels : sampleImagePixels(pixels))
+}
+
 function collectOpaqueColors(pixelData: ArrayLike<number>): WeightedColor[] {
   const colors = new Map<string, WeightedColor>()
 

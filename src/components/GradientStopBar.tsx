@@ -107,7 +107,7 @@ export default function GradientStopBar({
               key={stop.id}
               data-stop-handle
               className="absolute -translate-x-1/2 group"
-              style={{ left: `${stop.position}%` }}
+              style={{ left: `${stop.position}%`, zIndex: isSelected ? 1 : undefined }}
             >
               {/* X delete button — appears on group hover, below the handle */}
               <button

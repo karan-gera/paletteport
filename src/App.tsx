@@ -608,7 +608,7 @@ function App() {
         {isGradientExportDialog ? (
           <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
             <GradientExportDialog
-              config={{ type: 'linear', angle: gradientState.angle, stops: gradientState.stops }}
+              config={gradientState.config}
               aspectRatio={gradientPreviewRatio}
               onCancel={() => setIsGradientExportDialog(false)}
               onCopied={setNotification}
@@ -689,6 +689,8 @@ function App() {
         {showGradientPreviewOverlay && (
           <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
             <GradientPreviewOverlay
+              config={gradientState.config}
+              aspectRatio={gradientPreviewRatio}
               onClose={() => setShowGradientPreviewOverlay(false)}
             />
           </Suspense>

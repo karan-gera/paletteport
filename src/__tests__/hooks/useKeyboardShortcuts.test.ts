@@ -213,6 +213,15 @@ describe('useKeyboardShortcuts', () => {
     input.remove()
   })
 
+  it('leaves select typeahead to the native control', () => {
+    const config = renderShortcuts()
+    const select = document.createElement('select')
+    document.body.appendChild(select)
+    fireEvent.keyDown(select, { key: 'a' })
+    select.remove()
+    expect(config.onAddColor).not.toHaveBeenCalled()
+  })
+
   it('requires two colors and palette view for rearrange mode', () => {
     const enabled = renderShortcuts({ colorCount: 2 })
     fireEvent.keyDown(window, { key: 'm' })

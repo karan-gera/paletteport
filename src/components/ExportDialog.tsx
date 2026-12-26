@@ -65,13 +65,13 @@ export default function ExportDialog({ colors, onCancel, onCopied, initialView =
         ? `read import instructions for ${view.format.label.toLowerCase()}.`
         : 'the export completed successfully.'
 
-  const handleExport = useCallback(async (format: ExportFormat) => {
+  const handleExport = useCallback(async (format: ExportFormat, downloadCode = false) => {
     const formatInfo = EXPORT_FORMATS.find(f => f.value === format)
     if (!formatInfo) return
 
     const content = await exportPalette(colors, format)
 
-    if (formatInfo.isDownload) {
+    if (formatInfo.isDownload || downloadCode) {
       downloadFile(content, `palette.${formatInfo.extension}`)
       setView({ type: 'confirmation', format: formatInfo, wasDownload: true })
     } else {
@@ -139,12 +139,13 @@ const HINTS = [
 const SCROLL_INDICATOR_DEBOUNCE = 500
 
 type ExportSelectingViewProps = {
-  onExport: (format: ExportFormat) => void
+  onExport: (format: ExportFormat, downloadCode?: boolean) => void
   onImageExport: () => void
 }
 
 function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
+  const [downloadCode, setDownloadCode] = useState(false)
   const [canScrollUp, setCanScrollUp] = useState(false)
   const [canScrollDown, setCanScrollDown] = useState(false)
   const [showArrowUp, setShowArrowUp] = useState(false)
@@ -233,7 +234,7 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
       if (i === 4) {
         onImageExport()
       } else if (i < 4) {
-        onExport(EXPORT_FORMATS[i].value)
+        onExport(EXPORT_FORMATS[i].value, downloadCode)
       } else {
         onExport(EXPORT_FORMATS[i - 1].value)
       }
@@ -271,7 +272,7 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
               className={`w-full justify-between font-mono text-sm h-auto py-2.5 px-3 ${
                 selectedIndex === index ? 'ring-2 ring-ring bg-accent' : ''
               }`}
-              onClick={() => onExport(format.value)}
+              onClick={() => onExport(format.value, downloadCode)}
               onMouseEnter={() => setSelectedIndex(index)}
             >
               <div className="flex flex-col items-start gap-0.5 min-w-0 flex-1 mr-2">
@@ -283,7 +284,7 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
                   }
                 </span>
               </div>
-              {format.isDownload ? (
+              {downloadCode ? (
                 <Download className="size-4 opacity-50 shrink-0" />
               ) : (
                 <Copy className="size-4 opacity-50 shrink-0" />
@@ -352,9 +353,15 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
         </div>
       </div>
 
-      <p className="text-[9px] text-muted-foreground font-mono text-center px-4 py-1.5 border-t">
-        can't find your format? click any color's hex code to copy it individually.
-      </p>
+      <label className="flex items-center gap-2 font-mono text-xs border-t pt-3">
+        <input
+          type="checkbox"
+          checked={downloadCode}
+          onChange={event => setDownloadCode(event.target.checked)}
+          onKeyDown={event => { if (event.key === 'Enter') event.stopPropagation() }}
+        />
+        download code formats as files
+      </label>
 
       <DialogKeyboardHints hints={HINTS} />
     </>
@@ -519,9 +526,11 @@ function ExportConfirmationView({ format, wasDownload, onHowToUse, onDone }: Exp
       </div>
 
       <div className="flex gap-2">
-        <Button variant="outline" className="flex-1 font-mono lowercase" onClick={onHowToUse}>
-          how to use
-        </Button>
+        {format.category === 'art' && (
+          <Button variant="outline" className="flex-1 font-mono lowercase" onClick={onHowToUse}>
+            how to use
+          </Button>
+        )}
         <Button className="flex-1 font-mono lowercase" onClick={onDone}>
           done
         </Button>

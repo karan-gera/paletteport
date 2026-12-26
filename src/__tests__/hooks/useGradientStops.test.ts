@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
+import { parseGradientCSS } from '@/helpers/gradientImport'
 import { useGradientStops } from '@/hooks/useGradientStops'
 
 const COLORS  = ['#ff0000', '#00ff00', '#0000ff']
@@ -25,6 +26,65 @@ describe('useGradientStops — initialization', () => {
   it('default angle is 90', () => {
     const { result } = setup()
     expect(result.current.angle).toBe(90)
+  })
+})
+
+describe('gradient geometry', () => {
+  it('edits coincident stops independently by id', () => {
+    const { result } = setup()
+    const config = parseGradientCSS('linear-gradient(#abc 40%, #def 40%)')!
+    act(() => result.current.importGradient(config))
+    const [first, second] = result.current.stops
+    expect(first.id).not.toBe(second.id)
+    act(() => result.current.setStopColor(first.id, { type: 'custom', hex: '#ffffff' }))
+    expect(result.current.stops.map(s => s.hex)).toEqual(['#ffffff', '#ddeeff'])
+  })
+
+  it('caps additions after a crowded import even when there is room on the bar', () => {
+    const { result } = setup()
+    const config = parseGradientCSS(`linear-gradient(${Array(51).fill('#fff 0%').join(',')})`)!
+    act(() => result.current.importGradient(config))
+    act(() => result.current.addStop(50, { type: 'custom', hex: '#000000' }))
+    expect(result.current.stops).toHaveLength(51)
+    act(() => result.current.removeStop(config.stops[0].id))
+    act(() => result.current.addStop(50, { type: 'custom', hex: '#000000' }))
+    expect(result.current.stops.at(-1)?.position).toBe(50)
+  })
+
+  it('rejects oversized gradients from storage and direct imports', () => {
+    const config = parseGradientCSS('conic-gradient(#fff, #000)')!
+    config.stops = Array.from({ length: 52 }, (_, i) => ({
+      ...config.stops[0], id: String(i), position: i,
+    }))
+    localStorage.setItem('color-palette:gradient', JSON.stringify(config))
+    const { result } = setup()
+    expect(result.current.stops).toHaveLength(COLORS.length)
+    act(() => result.current.importGradient(config))
+    expect(result.current.config.type).toBe('linear')
+    expect(result.current.stops).toHaveLength(COLORS.length)
+  })
+
+  it('opens legacy gradients as linear and keeps linked stops when changing type', () => {
+    const original = setup()
+    const { stops } = original.result.current
+    original.unmount()
+    localStorage.setItem('color-palette:gradient', JSON.stringify({ stops, angle: 60 }))
+    const { result } = setup()
+    expect(result.current.config).toMatchObject({ type: 'linear', x: 50, y: 50, angle: 60 })
+    act(() => result.current.setGeometry({ ...result.current.geometry, type: 'radial' }))
+    expect(result.current.config).toMatchObject({ type: 'radial', stops })
+  })
+
+  it('restores imported custom stops and center on refresh before debounce', () => {
+    const { result, unmount } = setup()
+    const config = {
+      type: 'conic' as const, shape: 'circle' as const, angle: 31, x: 60, y: 0,
+      stops: result.current.stops.map(stop => ({ ...stop, source: { type: 'custom' as const } })),
+    }
+    act(() => result.current.importGradient(config))
+    window.dispatchEvent(new Event('beforeunload'))
+    unmount()
+    expect(setup().result.current.config).toEqual(config)
   })
 })
 
@@ -188,10 +248,13 @@ describe('setAngle', () => {
     expect(result.current.angle).toBe(315)
   })
 
-  it('rounds to nearest integer', () => {
+  it('preserves fractional degrees when typing and stepping', () => {
     const { result } = setup()
     act(() => { result.current.setAngle(45.7) })
-    expect(result.current.angle).toBe(46)
+    expect(result.current.angle).toBe(45.7)
+    act(() => result.current.importGradient(parseGradientCSS('linear-gradient(22.5deg,#fff,#000)')!))
+    act(() => result.current.setAngle(result.current.angle + 1))
+    expect(result.current.angle).toBe(23.5)
   })
 })
 
