@@ -42,7 +42,7 @@ export function sampleImagePixels(
 }
 
 function collectOpaqueColors(pixelData: ArrayLike<number>): WeightedColor[] {
-  const colors = new Map<string, WeightedColor>()
+  const colors = new Map<number, WeightedColor>()
 
   for (let i = 0; i < pixelData.length; i += 4) {
     const red = pixelData[i]
@@ -50,16 +50,17 @@ function collectOpaqueColors(pixelData: ArrayLike<number>): WeightedColor[] {
     const blue = pixelData[i + 2]
     const alpha = pixelData[i + 3]
 
-    if (![red, green, blue, alpha].every(Number.isFinite) || alpha <= MIN_INCLUDED_ALPHA) continue
+    if (alpha <= MIN_INCLUDED_ALPHA || !Number.isFinite(alpha)
+      || !Number.isFinite(red) || !Number.isFinite(green) || !Number.isFinite(blue)) continue
 
-    const color: RGB = [red, green, blue].map(channel => (
-      Math.round(Math.max(0, Math.min(255, channel)))
-    )) as RGB
-    const key = colorKey(color)
+    const r = Math.round(Math.max(0, Math.min(255, red)))
+    const g = Math.round(Math.max(0, Math.min(255, green)))
+    const b = Math.round(Math.max(0, Math.min(255, blue)))
+    const key = (r << 16) | (g << 8) | b
     const existing = colors.get(key)
 
     if (existing) existing.count++
-    else colors.set(key, { color, count: 1 })
+    else colors.set(key, { color: [r, g, b], count: 1 })
   }
 
   return [...colors.values()]
@@ -73,14 +74,17 @@ function chooseInitialCentroids(colors: WeightedColor[], count: number): RGB[] {
 
   const centroids: RGB[] = [[...mostFrequent.color]]
 
+  // Each new seed can only decrease a color's distance to its nearest seed.
+  const nearest = new Uint32Array(colors.length).fill(0xffffffff)
   while (centroids.length < count) {
     let bestColor: WeightedColor | null = null
     let bestDistance = -1
 
-    for (const candidate of colors) {
-      const nearestDistance = Math.min(
-        ...centroids.map(centroid => distanceSquared(candidate.color, centroid)),
-      )
+    const latest = centroids[centroids.length - 1]
+    for (let i = 0; i < colors.length; i++) {
+      const candidate = colors[i]
+      const nearestDistance = Math.min(nearest[i], distanceSquared(candidate.color, latest))
+      nearest[i] = nearestDistance
 
       if (
         nearestDistance > bestDistance

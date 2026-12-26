@@ -126,6 +126,28 @@ describe('quantizeImagePixels', () => {
     expect(result).toEqual(expect.arrayContaining(['#ff0000', '#0000ff']))
   })
 
+  it('preserves seed and dominance tie order across the rgb cube', () => {
+    const corners: Rgba[] = []
+    for (const r of [0, 255]) {
+      for (const g of [0, 255]) {
+        for (const b of [0, 255]) corners.push([r, g, b, 255])
+      }
+    }
+    expect(quantizeImagePixels(pixels(...corners), 4)).toEqual([
+      '#bfbfbf', '#800000', '#0000ff', '#00ff00',
+    ])
+  })
+
+  it('counts normalized duplicates without conflating adjacent channel bits', () => {
+    expect(quantizeImagePixels([
+      0, 1, 0, 255,
+      1, 0, 0, 255,
+      0, 0, 255, 255,
+      -1, 0.49, 254.5, 129,
+      1, 0, 0, Infinity,
+    ])).toEqual(['#0000ff', '#000100', '#010000'])
+  })
+
   it('is deterministic for the same pixel data', () => {
     const input = pixels(...DISTINCT_COLORS, ...DISTINCT_COLORS.slice().reverse())
 
