@@ -43,6 +43,6 @@ describe('GradientExportDialog keyboard navigation', () => {
 
     await waitFor(() => expect(onCopied).toHaveBeenCalledWith('copied tailwind gradient'))
     expect(writeText).toHaveBeenCalledOnce()
-    expect(writeText.mock.calls[0][0]).toContain('bg-gradient-to-r')
+    expect(writeText.mock.calls[0][0]).toBe('bg-[linear-gradient(90deg,_#000000_0%,_#ffffff_100%)]')
   })
 })

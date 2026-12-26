@@ -199,17 +199,9 @@ export type TailwindGradientResult = {
 export function generateGradientTailwind(
   config: ExportConfig,
 ): TailwindGradientResult {
-  const stops = sortedStops(config.stops)
-  const dir = ['to-t', 'to-r', 'to-b', 'to-l', 'to-t'][config.angle / 90]
-  if (config.type !== 'linear' || !dir || stops.length > 3 ||
-      stops.some((stop, i) => stop.position !== i * 100 / (stops.length - 1))) {
-    return {
-      css: `bg-[${generateGradientCSS(config).replaceAll(' ', '_')}]`,
-      warning: stops.length > 3 ? 'uses an arbitrary value to keep every color stop.' : undefined,
-    }
-  }
-  const via = stops.length === 3 ? ` via-[${stops[1].hex}]` : ''
+  // Keep the CSS interpolation space even when Tailwind defaults to oklab.
   return {
-    css: `bg-gradient-${dir} from-[${stops[0].hex}]${via} to-[${stops[stops.length - 1].hex}]`,
+    css: `bg-[${generateGradientCSS(config).replaceAll(' ', '_')}]`,
+    warning: config.stops.length > 3 ? 'uses an arbitrary value to keep every color stop.' : undefined,
   }
 }

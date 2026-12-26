@@ -1550,7 +1550,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             </p>
             <ul className="list-disc list-inside space-y-1 text-[13px]">
               <li><strong className="text-foreground font-medium">css</strong> — a gradient value ready to paste</li>
-              <li><strong className="text-foreground font-medium">tailwind</strong> — utility classes for simple directions or an arbitrary value to preserve complex gradients</li>
+              <li><strong className="text-foreground font-medium">tailwind</strong> — an arbitrary background value that preserves the preview’s colors and positions</li>
               <li><strong className="text-foreground font-medium">svg</strong> — available for linear and radial gradients</li>
               <li><strong className="text-foreground font-medium">png</strong> — rasterized image at up to 1920px, matching the selected aspect ratio</li>
             </ul>

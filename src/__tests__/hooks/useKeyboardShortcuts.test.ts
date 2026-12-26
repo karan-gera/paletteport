@@ -200,9 +200,9 @@ describe('useKeyboardShortcuts', () => {
     expect(config.onEscape).toHaveBeenCalledOnce()
   })
 
-  it('ignores typing targets except for escape', () => {
+  it.each(['input', 'textarea', 'select'])('ignores typing in %s except for escape', tag => {
     const config = renderShortcuts()
-    const input = document.createElement('input')
+    const input = document.createElement(tag)
     document.body.appendChild(input)
 
     fireEvent.keyDown(input, { key: 'a' })

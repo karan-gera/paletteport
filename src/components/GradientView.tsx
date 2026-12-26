@@ -277,7 +277,13 @@ export default function GradientView({
             max={360}
             step="any"
             value={angle}
-            onChange={e => setAngle(Number(e.target.value))}
+            onChange={e => setAngle(Math.round(Number(e.target.value)))}
+            onKeyDown={event => {
+              const delta = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key]
+              if (!delta) return
+              event.preventDefault()
+              setAngle(Math.max(0, angle + delta))
+            }}
             className="flex-1 accent-foreground"
           />
           <div className="flex items-center gap-1">
