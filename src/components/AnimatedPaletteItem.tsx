@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { motion } from 'framer-motion'
 import PaletteItem from './PaletteItem'
 import { BLUEPRINT_COLOR } from '@/helpers/colorTheory'
@@ -9,19 +10,19 @@ type AnimatedPaletteItemProps = {
   index: number
   isLocked: boolean
   isEditing: boolean
-  onEditStart: () => void
-  onEditSave: (hex: string) => void
+  onEditStart: (index: number) => void
+  onEditSave: (index: number, hex: string) => void
   onEditCancel: () => void
-  onReroll: () => void
-  onDelete: () => void
-  onToggleLock: () => void
-  onViewVariations: () => void
+  onReroll: (index: number) => void
+  onDelete: (index: number) => void
+  onToggleLock: (index: number) => void
+  onViewVariations: (index: number) => void
   swapMode: boolean
   isSwapSelected: boolean
-  onSwapClick: () => void
+  onSwapClick: (index: number) => void
 }
 
-export default function AnimatedPaletteItem({
+function AnimatedPaletteItem({
   layoutId,
   color,
   index,
@@ -83,17 +84,19 @@ export default function AnimatedPaletteItem({
         color={color}
         isLocked={isLocked}
         isEditing={isEditing}
-        onEditStart={onEditStart}
-        onEditSave={onEditSave}
+        onEditStart={() => onEditStart(index)}
+        onEditSave={(hex) => onEditSave(index, hex)}
         onEditCancel={onEditCancel}
-        onReroll={onReroll}
-        onDelete={onDelete}
-        onToggleLock={onToggleLock}
-        onViewVariations={onViewVariations}
+        onReroll={() => onReroll(index)}
+        onDelete={() => onDelete(index)}
+        onToggleLock={() => onToggleLock(index)}
+        onViewVariations={() => onViewVariations(index)}
         swapMode={swapMode}
         isSwapSelected={isSwapSelected}
-        onSwapClick={onSwapClick}
+        onSwapClick={() => onSwapClick(index)}
       />
     </motion.div>
   )
 }
+
+export default memo(AnimatedPaletteItem)

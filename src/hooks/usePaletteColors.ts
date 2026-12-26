@@ -97,7 +97,7 @@ export function usePaletteColors(): UsePaletteColorsReturn {
   const history = useMemo(() => snapshots.map(snapshot => snapshot.colors), [snapshots])
   const current = currentSnapshot?.colors
   const colorIds = useMemo(() => currentSnapshot?.ids ?? [], [currentSnapshot])
-  const lockedStates = colorIds.map(id => locksById[id] ?? false)
+  const lockedStates = useMemo(() => colorIds.map(id => locksById[id] ?? false), [colorIds, locksById])
 
   const commitColorValues = useCallback((colors: string[]) => {
     if (colors.length !== colorIds.length) {

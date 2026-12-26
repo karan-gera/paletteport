@@ -34,6 +34,19 @@ describe('usePaletteColors', () => {
     expect(result.current.colorIds).toHaveLength(2)
   })
 
+  it('keeps reroll stable across unrelated renders and refreshes it when locks change', () => {
+    seedHistory([['#111111', '#222222']])
+    const { result, rerender } = renderHook(() => usePaletteColors())
+    const { rerollAt } = result.current
+
+    rerender()
+    expect(result.current.rerollAt).toBe(rerollAt)
+
+    act(() => result.current.toggleLockAt(1))
+    expect(result.current.lockedStates).toEqual([false, true])
+    expect(result.current.rerollAt).not.toBe(rerollAt)
+  })
+
   it('adds a picked color and matching unlocked metadata', () => {
     seedHistory([['#111111']])
     const { result } = renderHook(() => usePaletteColors())
