@@ -26,7 +26,11 @@ async function svgPixels(url: string, region: ImageRegion, signal: AbortSignal) 
   canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas unavailable')
-  ctx.drawImage(image, x, y, sourceWidth, sourceHeight, 0, 0, width, height)
+  // Chromium interprets source rectangles inconsistently for viewBox-only SVGs.
+  // Draw the whole viewport and let the sampling canvas clip the selected area.
+  const scaleX = width / sourceWidth
+  const scaleY = height / sourceHeight
+  ctx.drawImage(image, -x * scaleX, -y * scaleY, image.naturalWidth * scaleX, image.naturalHeight * scaleY)
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data
 }
 
