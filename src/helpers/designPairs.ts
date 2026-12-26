@@ -1,5 +1,5 @@
 import { contrastRatio } from './contrast'
-import type { Role, Roles } from './designRoles'
+import { designColors, type Role, type Roles } from './designRoles'
 
 type Pair<T> = { foreground: T; background: T; ratio: number }
 
@@ -9,14 +9,13 @@ const checks: [Role, Role, number][] = [
   ['text', 'surface', textMinimum],
   ['onPrimary', 'primary', textMinimum],
   ['border', 'surface', 3],
+  ['border', 'background', 3],
   ['primary', 'surface', 3],
 ]
 
 /** Keep both orientations together, breaking contrast ties in palette order. */
 export function suggestPairs(colors: readonly string[]): Pair<string>[] {
-  const unique = [...new Set(colors
-    .filter(color => /^#?[0-9a-f]{6}$/i.test(color))
-    .map(color => '#' + color.replace('#', '').toLowerCase()))]
+  const unique = designColors(colors)
   const pairs: Pair<string>[] = []
   for (const [index, foreground] of unique.entries()) {
     for (const background of unique.slice(index + 1)) {

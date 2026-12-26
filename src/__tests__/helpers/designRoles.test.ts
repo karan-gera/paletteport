@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, relativeLuminance } from '@/helpers/contrast'
-import { createDesignSystem, ROLES } from '@/helpers/designRoles'
+import { createDesignSystem, designColors, ROLES } from '@/helpers/designRoles'
+
+it('offers only distinct css hex values for role selection', () => {
+  expect(designColors(['ff0000', '#FF0000', 'red', '#fff', '#ffffff', 'invalid'])).toEqual(['#ff0000', '#ffffff'])
+})
 
 describe('createDesignSystem', () => {
   it('prefers a vivid action and reuses eligible palette colors', () => {

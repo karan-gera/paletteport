@@ -10,11 +10,15 @@ export type DesignSystem = Record<Mode, Roles>
 const BLACK = '#000000'
 const WHITE = '#ffffff'
 
+export function designColors(colors: readonly string[]): string[] {
+  return [...new Set(colors
+    .filter(color => typeof color === 'string' && /^#?[\da-f]{6}$/i.test(color))
+    .map(color => '#' + color.replace('#', '').toLowerCase()))]
+}
+
 /** Seed independent themes without writing fallback colors into the palette. */
 export function createDesignSystem(colors: readonly string[]): DesignSystem {
-  const palette = [...new Set(colors
-    .filter(color => /^#?[\da-f]{6}$/i.test(color))
-    .map(color => '#' + color.replace('#', '').toLowerCase()))]
+  const palette = designColors(colors)
   const byLightness = palette.sort((a, b) => relativeLuminance(a) - relativeLuminance(b))
   const byChroma = [...palette].sort((a, b) => hexToOklch(b).c - hexToOklch(a).c)
 

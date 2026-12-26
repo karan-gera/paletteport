@@ -40,6 +40,7 @@ describe('checkPairs', () => {
       { foreground: 'text', background: 'surface', minimum: 4.5, ratio: expect.closeTo(4.67) },
       { foreground: 'onPrimary', background: 'primary', minimum: 4.5, ratio: 1 },
       { foreground: 'border', background: 'surface', minimum: 3, ratio: expect.closeTo(5.32) },
+      { foreground: 'border', background: 'background', minimum: 3, ratio: expect.closeTo(3.95) },
       { foreground: 'primary', background: 'surface', minimum: 3, ratio: 21 },
     ])
   })
