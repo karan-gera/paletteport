@@ -39,9 +39,16 @@ try {
   const darkChecks = await dark.innerText()
   await role('light text').selectOption('#ffffff')
   assert.match(await light.locator('summary').innerText(), /checks fail/)
-  await light.locator('summary').press('Enter')
+  async function expand(row) {
+    await row.press('Enter')
+    assert.ok(await row.evaluate(el => {
+      const style = getComputedStyle(el)
+      return style.outlineWidth === '2px' && style.outlineColor === style.color
+    }), 'expanded row has a visible foreground outline')
+  }
+  await expand(light.locator('summary'))
   assert.match(await light.locator('li').first().innerText(), /fail/)
-  await preview.getByText('suggested button pairs', { exact: true }).press('Enter')
+  await expand(preview.getByText('suggested button pairs', { exact: true }))
   await preview.getByRole('button', { name: /#000000 on #ffffff/ }).press('Enter')
   assert.equal(await role('light button').inputValue(), '#ffffff')
   assert.equal(await role('light button text').inputValue(), '#000000')

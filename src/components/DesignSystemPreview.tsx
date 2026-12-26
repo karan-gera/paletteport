@@ -14,7 +14,7 @@ const modes = ['light', 'dark'] as const
 
 function Sample({ roles: r }: { roles: Roles }) {
   return (
-    <div className="rounded-xl border p-[5%]" style={{ background: r.background, color: r.text }}>
+    <div className="rounded-xl border p-[5%]" style={{ background: r.background, color: r.text, textShadow: 'none' }}>
       <div className="flex items-center justify-between mb-4">
         <span className="flex items-center gap-2 font-serif text-xl"><Mountain size={21} />fieldnotes</span>
         <span className="text-xs">issue 08</span>
@@ -47,7 +47,7 @@ function Contrast({ roles, mode }: { roles: Roles; mode: Mode }) {
   const failures = checks.filter(c => c.ratio < c.minimum)
   return (
     <details className="group text-xs">
-      <summary className="flex items-center gap-2 cursor-pointer py-3 rounded">
+      <summary className="focus-visible:outline-2 focus-visible:outline-foreground flex items-center gap-2 cursor-pointer py-3 rounded">
         {failures.length ? <CircleAlert size={16} /> : <Check size={16} />}
         <span aria-live="polite" aria-atomic="true">
           <span className="sr-only">{mode} contrast </span>
@@ -135,7 +135,7 @@ export default function DesignSystemPreview({ palette, draft, onChange }: Props)
               ))}
             </div>
             <details className="group text-xs">
-              <summary className="flex cursor-pointer items-center justify-between gap-1 py-2">
+              <summary className="focus-visible:outline-2 focus-visible:outline-foreground flex cursor-pointer items-center justify-between gap-1 py-2">
                 suggested button pairs <ChevronDown size={14} className="group-open:rotate-180" />
               </summary>
               <p className="text-muted-foreground my-2">{pairs.length
@@ -145,7 +145,7 @@ export default function DesignSystemPreview({ palette, draft, onChange }: Props)
                 {pairs.map(({ foreground, background, ratio }) => (
                   <button key={foreground + background} type="button"
                     aria-label={foreground + ' on ' + background + ', ' + ratioLabel(ratio)}
-                    className="w-full flex items-center justify-between gap-1 rounded p-1 hover:bg-muted"
+                    className="w-full flex items-center justify-between gap-1 rounded p-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground"
                     onClick={() => update({ onPrimary: foreground, primary: background })}>
                     <span className="rounded px-3 py-2" style={{ color: foreground, background }}>read guide ↗</span>
                     {ratioLabel(ratio)}
