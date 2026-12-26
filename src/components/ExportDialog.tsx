@@ -85,7 +85,7 @@ export default function ExportDialog({ colors, onCancel, onCopied, initialView =
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className={view.type === 'image' || view.type === 'imageConfirmation' ? 'sm:max-w-xl' : 'sm:max-w-lg'}>
+      <DialogContent className={`max-h-[calc(100dvh-2rem)] overflow-y-auto ${view.type === 'image' || view.type === 'imageConfirmation' ? 'sm:max-w-xl' : 'sm:max-w-lg'}`}>
         <DialogDescription className="sr-only">
           {dialogDescription}
         </DialogDescription>
@@ -268,7 +268,7 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
               key={format.value}
               ref={(el) => { itemRefs.current[index] = el }}
               variant="ghost"
-              className={`w-full justify-between font-mono text-sm h-auto py-2.5 px-3 ${
+              className={`w-full justify-between whitespace-normal font-mono text-sm h-auto py-2.5 px-3 ${
                 selectedIndex === index ? 'ring-2 ring-ring bg-accent' : ''
               }`}
               onClick={() => onExport(format.value)}
@@ -294,7 +294,7 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
           <Button
             ref={(el) => { itemRefs.current[4] = el }}
             variant="ghost"
-            className={`w-full justify-between font-mono text-sm h-auto py-2.5 px-3 ${
+            className={`w-full justify-between whitespace-normal font-mono text-sm h-auto py-2.5 px-3 ${
               selectedIndex === 4 ? 'ring-2 ring-ring bg-accent' : ''
             }`}
             onClick={onImageExport}
@@ -316,7 +316,7 @@ function ExportSelectingView({ onExport, onImageExport }: ExportSelectingViewPro
                 key={format.value}
                 ref={(el) => { itemRefs.current[actualIndex] = el }}
                 variant="ghost"
-                className={`w-full justify-between font-mono text-sm h-auto py-2.5 px-3 ${
+                className={`w-full justify-between whitespace-normal font-mono text-sm h-auto py-2.5 px-3 ${
                   selectedIndex === actualIndex ? 'ring-2 ring-ring bg-accent' : ''
                 }`}
                 onClick={() => onExport(format.value)}

@@ -355,7 +355,7 @@ function App() {
         {/* Workspace: palette view or gradient view, with tab strip on the right */}
         <div className="relative w-full flex justify-center">
           {/* Vertical tab strip — fixed to right side of viewport */}
-          <div className="fixed right-6 top-1/2 -translate-y-1/2 z-30">
+          <div className="fixed right-0 2xl:right-6 top-1/2 -translate-y-1/2 z-30">
             <ViewTabStrip activeView={activeView} onSwitch={handleSwitchView} />
           </div>
 

@@ -33,6 +33,7 @@ const CHANGELOG = [
     version: __APP_VERSION__,
     title: 'workspace reliability',
     items: [
+      'shortcut groups wrap and palette controls stay reachable at higher desktop zoom',
       'failed saves keep your draft open for retry',
       'the workspace opens even when browser storage is unavailable',
       'image extraction runs in a worker and can be cancelled',
@@ -1649,6 +1650,7 @@ function DocPageKeyboard() {
   return (
     <article className="space-y-6">
       <h2 className="text-4xl tracking-tight lowercase md:text-5xl" style={{ fontFamily: 'var(--font-serif)' }}>keyboard shortcuts</h2>
+      <p>press <Kbd>/</Kbd> to show shortcuts. at higher zoom, scroll the panel to see all groups.</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
         {SHORTCUT_GROUPS.map((group) => (
           <div key={group.label}>

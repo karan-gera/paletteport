@@ -32,7 +32,7 @@ export default function FirstVisitWelcome({ open, onDismiss, onOpenHelp }: First
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onDismiss()}>
       <DialogContent
         showCloseButton={false}
-        className="gap-0 overflow-hidden bg-card p-0 motion-reduce:animate-none motion-reduce:transition-none sm:max-w-[720px]"
+        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto bg-card p-0 motion-reduce:animate-none motion-reduce:transition-none sm:max-w-[720px]"
       >
         <div className="grid md:grid-cols-[0.9fr_1.1fr]">
           <div className="flex min-h-[340px] flex-col justify-center p-7">
