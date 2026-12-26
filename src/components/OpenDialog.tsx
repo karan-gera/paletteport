@@ -17,6 +17,9 @@ import NotificationModal from './NotificationModal'
 import TagPillInput from './TagPillInput'
 import type { SavedPalette, PaletteCollection } from '@/helpers/storage'
 import {
+  downloadRawBackup,
+  getLibraryIssue,
+  resetDamagedRecords,
   exportAllPalettes,
   importPalettesFromFile,
   mergePalettes,
@@ -59,6 +62,7 @@ export default function OpenDialog({
   onCollectionsUpdated,
 }: OpenDialogProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
+  const [issue, setIssue] = useState(getLibraryIssue)
   const [fading, setFading] = useState<Record<string, boolean>>({})
   const [showNotification, setShowNotification] = useState(false)
   const [notificationMessage, setNotificationMessage] = useState('')
@@ -82,7 +86,6 @@ export default function OpenDialog({
   const [editCollection, setEditCollection] = useState<string>('')
 
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   // Scroll indicators
@@ -100,6 +103,10 @@ export default function OpenDialog({
   // Derived filtered list
   const { filtered, visibleTags } = filterLibrary(palettes, search, activeCollection, activeTagFilters, fading)
 
+  useEffect(() => {
+    if (editingId && !filtered.some(p => p.id === editingId)) setEditingId(null)
+  }, [editingId, filtered])
+
   // Prune stale tag filters when switching collections
   useEffect(() => {
     if (activeTagFilters.length === 0) return
@@ -113,6 +120,11 @@ export default function OpenDialog({
   useEffect(() => { setSelectedIndex(0) }, [search, activeCollection, tagFilterKey])
 
   const storageError = useCallback(() => {
+    const problem = getLibraryIssue()
+    if (problem) {
+      setIssue(problem)
+      return
+    }
     setNotificationMessage('could not access saved palettes. check browser storage and retry.')
     setShowNotification(true)
   }, [])
@@ -132,29 +144,31 @@ export default function OpenDialog({
     }, 200)
   }, [onRemove, prefersReducedMotion, storageError])
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (showNotification || editingId || creatingCollection || renamingCollection || pendingDeleteCollection) return
-      const active = document.activeElement
-      if (active === searchRef.current) return
-      if (active instanceof HTMLInputElement || active instanceof HTMLSelectElement || active?.closest('[data-tag-pill-input]')) return
-
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setSelectedIndex((i) => Math.max(0, i - 1))
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setSelectedIndex((i) => Math.min(filtered.length - 1, i + 1))
-      } else if (e.key === 'Enter') {
-        e.preventDefault()
-        if (filtered[selectedIndex]) onSelect(filtered[selectedIndex].id)
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (filtered[selectedIndex]) handleDelete(filtered[selectedIndex].id)
-      }
+  const handleNavigation = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!filtered.length || editingId || pendingDeleteCollection || showNotification) return
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setSelectedIndex(i => Math.max(0, Math.min(filtered.length - 1, i + step)))
     }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [filtered, selectedIndex, showNotification, editingId, creatingCollection, renamingCollection, pendingDeleteCollection, handleDelete, onSelect])
+  }
+
+  const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || editingId || pendingDeleteCollection || showNotification) return
+    handleNavigation(event)
+    const selected = filtered[selectedIndex]
+    switch (event.key) {
+      case 'Enter':
+        event.preventDefault()
+        if (selected) onSelect(selected.id)
+        break
+      case 'Delete':
+      case 'Backspace':
+        event.preventDefault()
+        if (selected && !event.repeat) handleDelete(selected.id)
+        break
+    }
+  }
 
   // Scroll selected into view
   useEffect(() => {
@@ -182,13 +196,17 @@ export default function OpenDialog({
       const result = mergePalettes(imported.palettes, imported.collections)
       onPalettesUpdated()
       if (result.collectionsImported > 0) onCollectionsUpdated()
-      let message = 'palettes imported successfully!'
+      let message = `${result.imported} palettes imported`
+      if (imported.skipped) message += ` · ${imported.skipped} invalid or duplicate records skipped`
       if (result.duplicates > 0) message += ` (${result.duplicates} duplicate${result.duplicates > 1 ? 's' : ''} skipped)`
       if (result.collectionsImported > 0) message += ` · ${result.collectionsImported} collection${result.collectionsImported > 1 ? 's' : ''} added`
       setNotificationMessage(message)
       setShowNotification(true)
     } catch (error) {
-      setNotificationMessage(`import failed: ${error instanceof Error ? error.message : 'unknown error'}`)
+      setIssue(getLibraryIssue())
+      setNotificationMessage(error instanceof Error && error.message.startsWith('could not save')
+        ? 'import failed. check browser storage and retry.'
+        : 'import failed. check the palette file and try again.')
       setShowNotification(true)
     }
     if (fileInputRef.current) fileInputRef.current.value = ''
@@ -264,6 +282,26 @@ export default function OpenDialog({
     setPendingDeleteCollection(null)
   }
 
+  if (issue) {
+    return (
+      <RecoveryDialog
+        issue={issue}
+        onCancel={onCancel}
+        onRefresh={() => {
+          onPalettesUpdated()
+          onCollectionsUpdated()
+          setIssue(getLibraryIssue())
+          setShowNotification(false)
+          setPendingDeleteCollection(null)
+          setEditingId(null)
+          setActiveCollection(null)
+          setActiveTagFilters([])
+          setSearch('')
+        }}
+      />
+    )
+  }
+
   const allTags = getAllTags()
 
   return (
@@ -282,7 +320,6 @@ export default function OpenDialog({
           {/* Search */}
           <div className="relative">
             <Input
-              ref={searchRef}
               aria-label="search palettes"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -306,6 +343,7 @@ export default function OpenDialog({
             {/* All tab */}
             <button
               type="button"
+              onKeyDown={handleNavigation}
               aria-pressed={activeCollection === null}
               onClick={() => setActiveCollection(null)}
               className={`px-2.5 py-1 rounded-sm font-mono text-xs transition-colors ${
@@ -321,6 +359,7 @@ export default function OpenDialog({
             {palettes.some((p) => !p.collection) && collections.length > 0 && (
               <button
                 type="button"
+                onKeyDown={handleNavigation}
                 aria-pressed={activeCollection === '__none__'}
                 onClick={() => setActiveCollection('__none__')}
                 className={`px-2.5 py-1 rounded-sm font-mono text-xs transition-colors ${
@@ -361,6 +400,7 @@ export default function OpenDialog({
                 >
                   <button
                     type="button"
+                    onKeyDown={handleNavigation}
                     aria-pressed={isActive}
                     onClick={() => setActiveCollection(c.name)}
                     onDoubleClick={() => { setRenamingCollection(c.name); setRenameValue(c.name) }}
@@ -428,6 +468,7 @@ export default function OpenDialog({
                     <button
                       key={tag}
                       type="button"
+                      onKeyDown={handleNavigation}
                       aria-pressed={active}
                       onClick={() =>
                         setActiveTagFilters((prev) =>
@@ -448,6 +489,7 @@ export default function OpenDialog({
                 {activeTagFilters.length > 1 && (
                   <button
                     type="button"
+                    onKeyDown={handleNavigation}
                     onClick={() => setActiveTagFilters([])}
                     className="px-2 py-0.5 rounded-sm font-mono text-xs border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground transition-colors"
                   >
@@ -460,7 +502,7 @@ export default function OpenDialog({
             {/* Palette list with scroll indicators */}
             <div className="relative">
               <div
-                className={`absolute top-0 left-0 right-0 h-8 bg-gradient-to-b from-background to-transparent pointer-events-none z-10 flex items-start justify-center pt-1 transition-opacity duration-200 ${
+                className={`absolute top-0.5 inset-x-0.5 h-8 bg-gradient-to-b from-background to-transparent pointer-events-none z-10 flex items-start justify-center pt-1 transition-opacity duration-200 ${
                   canScrollUp ? 'opacity-100' : 'opacity-0'
                 }`}
               >
@@ -469,9 +511,16 @@ export default function OpenDialog({
 
               <div
                 ref={listRef}
+                role="region"
+                aria-label="saved palettes"
+                tabIndex={filtered.length ? 0 : -1}
+                onKeyDown={handleListKeyDown}
                 onScroll={updateScrollIndicators}
-                className="max-h-[40vh] overflow-y-auto scrollbar-none -mx-2 px-2 py-1"
+                className="max-h-[40vh] overflow-y-auto scrollbar-none px-2 py-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               >
+                <span className="sr-only" aria-live="polite">
+                  {filtered[selectedIndex] && `selected ${filtered[selectedIndex].name}, ${selectedIndex + 1} of ${filtered.length}`}
+                </span>
                 <AnimatePresence mode={prefersReducedMotion ? 'sync' : 'popLayout'} initial={false}>
                   {filtered.length === 0 ? (
                     <motion.p
@@ -498,7 +547,7 @@ export default function OpenDialog({
                         opacity: { duration: 0.15 },
                         scale: { duration: 0.15 },
                       }}
-                      onClick={() => { setSelectedIndex(index); if (editingId !== p.id) cancelEdit() }}
+                      onClick={() => { listRef.current?.focus({ preventScroll: true }); setSelectedIndex(index); if (editingId !== p.id) cancelEdit() }}
                       className={`rounded-md border bg-card cursor-pointer mb-2 last:mb-0 ${
                         index === selectedIndex
                           ? 'ring-2 ring-ring border-ring'
@@ -613,7 +662,7 @@ export default function OpenDialog({
               </div>
 
               <div
-                className={`absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background to-transparent pointer-events-none z-10 flex items-end justify-center pb-1 transition-opacity duration-200 ${
+                className={`absolute bottom-0.5 inset-x-0.5 h-8 bg-gradient-to-t from-background to-transparent pointer-events-none z-10 flex items-end justify-center pb-1 transition-opacity duration-200 ${
                   canScrollDown ? 'opacity-100' : 'opacity-0'
                 }`}
               >
@@ -679,5 +728,67 @@ export default function OpenDialog({
         )
       })()}
     </>
+  )
+}
+
+function RecoveryDialog({ issue, onRefresh, onCancel }: {
+  issue: NonNullable<ReturnType<typeof getLibraryIssue>>
+  onRefresh: () => void
+  onCancel: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState('')
+
+  return (
+    <Dialog open onOpenChange={open => !open && onCancel()}>
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto font-mono">
+        <DialogHeader>
+          <DialogTitle>open palette</DialogTitle>
+          <DialogDescription>
+            {issue.area === 'blocked'
+              ? 'browser storage is unavailable. allow site storage and retry.'
+              : <>some saved {issue.area} are unreadable. download a raw backup for manual repair before resetting.</>}
+          </DialogDescription>
+        </DialogHeader>
+        {error && <p role="alert" className="text-sm">{error}</p>}
+        {issue.area !== 'blocked' && (
+          confirming ? (
+            <>
+              <p role="alert" className="text-sm">
+                permanently delete unreadable or duplicate {issue.area}?
+                {' '}{issue.retained} readable {issue.area} will remain. other browser data stays untouched.
+              </p>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setConfirming(false)}>cancel</Button>
+                <Button variant="destructive" onClick={() => {
+                  try {
+                    resetDamagedRecords(issue)
+                    setError('')
+                    setConfirming(false)
+                    onRefresh()
+                  } catch {
+                    setConfirming(false)
+                    setError('reset failed. check storage and retry to review the latest data.')
+                  }
+                }}>confirm reset of {issue.area}</Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => {
+                try { downloadRawBackup(issue) } catch { setError('backup failed. check downloads and retry.') }
+              }}>download raw backup</Button>
+              <Button variant="outline" onClick={() => setConfirming(true)}>reset damaged {issue.area}</Button>
+            </div>
+          )
+        )}
+        {!confirming && (
+          <DialogFooter>
+            <Button variant="outline" onClick={onCancel}>close</Button>
+            <Button variant="outline" onClick={() => { setError(''); onRefresh() }}>retry</Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
