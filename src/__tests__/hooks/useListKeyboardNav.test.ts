@@ -87,3 +87,15 @@ describe('useListKeyboardNav', () => {
     input.remove()
   })
 })
+
+it.each(['Delete', 'Backspace'])('%s deletes the selection after moving back up', key => {
+  const onDelete = vi.fn()
+  const onNavigate = vi.fn()
+  renderHook(() => useListKeyboardNav({ count: 3, onEnter: vi.fn(), onDelete, onNavigate }))
+  pressKey('ArrowDown')
+  pressKey('ArrowDown')
+  pressKey('ArrowUp')
+  pressKey(key)
+  expect(onNavigate).toHaveBeenLastCalledWith(1)
+  expect(onDelete).toHaveBeenCalledExactlyOnceWith(1)
+})

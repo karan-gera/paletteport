@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   hexToRgb,
   hexToHsl,
@@ -207,6 +207,21 @@ describe('formatColor', () => {
 })
 
 describe('generateRelatedColor', () => {
+  it.each([
+    ['triadic', 0.75, 120],
+    ['triadic', 0.25, 240],
+    ['split-complementary', 0.75, 150],
+    ['split-complementary', 0.25, 210],
+  ] as const)('selects the %s accent for draw %f with hue %i', (mode, draw, hue) => {
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(draw).mockReturnValue(0.5)
+    try {
+      const accent = generateRelatedColor(['#ff0000'], mode)
+      expect(hexToHsl(accent).h).toBeCloseTo(hue, 0)
+    } finally {
+      random.mockRestore()
+    }
+  })
+
   it('random relationship returns a valid hex color', () => {
     const result = generateRelatedColor([], 'random')
     expect(result).toMatch(/^#[0-9a-f]{6}$/)
