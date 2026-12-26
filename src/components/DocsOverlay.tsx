@@ -1547,7 +1547,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             <p>expand the check count below either preview to see failing pairs first. open suggested button pairs to set the button label and fill together. only palette pairs reaching 4.5:1 appear. check the fill against the card after applying a pair.</p>
             <p>pass means at least 4.5:1 for normal text or 3:1 for the listed interface pairs. these checks cover only the combinations shown.</p>
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">reuse both themes</h3>
-            <p>the page, card, button and button text roles export as background, surface, primary and on-primary. download css for variables like <code>--color-primary</code>. light is the default. set <code>data-theme="dark"</code> on a container for dark colors.</p>
+            <p>page, card and button export as background, surface and primary. button text uses <code>on-primary</code> in css and <code>onPrimary</code> in json. download css for variables like <code>--color-primary</code>. light is the default. set <code>data-theme="dark"</code> on a container for dark colors.</p>
             <p>download json for design tokens grouped by theme. this file is for design tools and cannot restore a palette backup.</p>
           </div>
         </DocArticle>
