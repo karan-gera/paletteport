@@ -24,6 +24,7 @@ function readAse(view: DataView): string[] {
     if (type === 1) {
       const model = offset + 8 + view.getUint16(offset + 6) * 2
       check(model + 18 === end && view.getUint32(model) === 0x52474220) // RGB
+      check(view.getUint16(end - 2) <= 2) // global, spot, or normal
       colors.push(rgb(...[4, 8, 12].map(n => view.getFloat32(model + n) * 255)))
       check(colors.length <= MAX_COLORS)
     } else {
@@ -46,7 +47,11 @@ function readAco(view: DataView): string[] {
       check(view.getUint16(offset) === 0) // RGB
       const color = rgb(...[2, 4, 6].map(n => view.getUint16(offset + n) / 257))
       offset += 10
-      if (version === 2) offset += 4 + view.getUint32(offset) * 2
+      if (version === 2) {
+        const nameLength = view.getUint32(offset)
+        offset += 4 + nameLength * 2
+        check(nameLength > 0 && view.getUint16(offset - 2) === 0)
+      }
       return color
     })
   }
@@ -71,7 +76,18 @@ function readSwatches(view: DataView): string[] {
   check(view.getUint32(0, true) === 0x04034b50 && view.getUint32(6, true) === 0)
   check(view.getUint32(22, true) === size && view.getUint32(26, true) === 13)
   check(decoder.decode(new Uint8Array(view.buffer, 30, 13)) === 'Swatches.json')
-  check(view.getUint32(directory, true) === 0x02014b50 && view.getUint32(directory + 59, true) === 0x06054b50)
+  check(view.getUint32(directory, true) === 0x02014b50)
+  check(view.getUint32(directory + 8, true) === 0) // flags and compression
+  check(view.getUint32(directory + 16, true) === view.getUint32(14, true))
+  check(view.getUint32(directory + 20, true) === size && view.getUint32(directory + 24, true) === size)
+  check(view.getUint32(directory + 28, true) === 13 && view.getUint32(directory + 32, true) === 0)
+  check(view.getUint32(directory + 42, true) === 0)
+  check(decoder.decode(new Uint8Array(view.buffer, directory + 46, 13)) === 'Swatches.json')
+  const end = directory + 59
+  check(view.getUint32(end, true) === 0x06054b50 && view.getUint32(end + 4, true) === 0)
+  check(view.getUint16(end + 8, true) === 1 && view.getUint16(end + 10, true) === 1)
+  check(view.getUint32(end + 12, true) === 59 && view.getUint32(end + 16, true) === directory)
+  check(view.getUint16(end + 20, true) === 0)
   const payload = new Uint8Array(view.buffer, 43, size)
   check(crc32(payload) === view.getUint32(14, true))
   const data = JSON.parse(decoder.decode(payload))

@@ -13,6 +13,19 @@ describe('importSwatches', () => {
   })
 
   it.each([
+    ['ase', 'invalid color type', (bytes: Uint8Array) => { bytes[bytes.length - 1] = 3 }],
+    ['aco', 'missing name terminator', (bytes: Uint8Array) => { bytes[bytes.length - 1] = 1 }],
+    ['procreate', 'empty end directory', (bytes: Uint8Array) => { bytes.fill(0, -18) }],
+    ['procreate', 'incorrect central checksum', (bytes: Uint8Array) => { bytes[bytes.length - 65] ^= 1 }],
+  ] as const)('rejects %s with %s', async (format, _, corrupt) => {
+    const blob = await exportPalette(colors, format) as Blob
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    corrupt(bytes)
+    const extension = format === 'procreate' ? 'swatches' : format
+    await expect(importSwatches(new File([bytes], 'palette.' + extension))).rejects.toThrow()
+  })
+
+  it.each([
     ['json', '{"colors":[]}'],
     ['json', '{"colors":["#ffffff",false]}'],
     ['json', JSON.stringify({ colors: Array(11).fill('#ffffff') })],

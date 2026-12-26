@@ -82,6 +82,8 @@ export default function OpenDialog({
   const [editTags, setEditTags] = useState<string[]>([])
   const [editCollection, setEditCollection] = useState<string>('')
 
+  const [importedId, setImportedId] = useState<string | null>(null)
+  const importedLoadRef = useRef<HTMLButtonElement>(null)
   const swatchesRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -173,6 +175,21 @@ export default function OpenDialog({
     return () => clearTimeout(timer)
   }, [filtered.length, updateScrollIndicators])
 
+  // Wait for the refreshed library and cleared filters, then return focus to
+  // the new row after the notification dialog releases its focus trap.
+  const importedIndex = importedId ? filtered.findIndex(p => p.id === importedId) : -1
+  useEffect(() => {
+    if (importedIndex < 0) return
+    setSelectedIndex(importedIndex)
+    if (showNotification) return
+    const frame = requestAnimationFrame(() => {
+      importedLoadRef.current?.focus({ preventScroll: true })
+      importedLoadRef.current?.scrollIntoView({ block: 'nearest' })
+      setImportedId(null)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [importedIndex, showNotification])
+
   const handleSwatches = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget
     const file = input.files?.[0]
@@ -190,7 +207,7 @@ export default function OpenDialog({
     if (!input.isConnected) return
     try {
       const name = file.name.replace(/\.[^.]+$/, '').trim() || 'imported palette'
-      savePalette(colors, name)
+      setImportedId(savePalette(colors, name).id)
       setSearch('')
       setActiveCollection(null)
       setActiveTagFilters([])
@@ -618,6 +635,7 @@ export default function OpenDialog({
                             <Button
                               variant="outline"
                               size="sm"
+                              ref={p.id === importedId ? importedLoadRef : undefined}
                               onClick={(e) => { e.stopPropagation(); onSelect(p.id) }}
                               className="font-mono lowercase"
                             >
@@ -657,6 +675,7 @@ export default function OpenDialog({
               size="sm"
               className="font-mono"
               onKeyDown={(event) => { if (event.key !== 'Escape') event.stopPropagation() }}
+              disabled={!!editingId}
               onClick={() => swatchesRef.current?.click()}
             >
               <Upload className="size-4" />
