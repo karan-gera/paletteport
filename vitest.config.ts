@@ -9,6 +9,7 @@ export default defineConfig({
     include: ['src/__tests__/**/*.test.ts', 'src/__tests__/**/*.test.tsx'],
     coverage: {
       provider: 'v8',
+      reportOnFailure: true,
       reporter: ['text', 'json-summary', 'html'],
       include: [
         'src/helpers/**/*.ts',
@@ -16,10 +17,11 @@ export default defineConfig({
         'src/lib/**/*.ts',
       ],
       thresholds: {
-        statements: 82,
-        branches: 76,
-        functions: 78,
-        lines: 83,
+        statements: 90,
+        branches: 83,
+        functions: 92,
+        lines: 91,
+        'src/hooks/useHistory.ts': { lines: 90 },
       },
     },
     alias: {

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkOfflineUpgrade } from './offline-upgrade.mjs'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const base = server.resolvedUrls.local[0]
@@ -131,6 +132,37 @@ async function storage(mode) {
   }
   await page.close()
   console.log('storage', mode, 'passed')
+}
+
+async function historyReload() {
+  const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('color-palette:first-visit-welcome', '1'))
+  await page.goto(base + '?colors=123456-abcdef-334455&locked=1-0-0')
+  const locked = page.getByLabel('unlock color #123456', { exact: true })
+  const middle = page.getByLabel('lock color #abcdef', { exact: true })
+  await locked.waitFor()
+  await middle.waitFor()
+  await page.keyboard.press('Shift+Digit2')
+  await middle.waitFor({ state: 'detached' })
+  await locked.waitFor()
+  await page.keyboard.press('z')
+  await middle.waitFor()
+  await locked.waitFor()
+  assert.equal(new URL(page.url()).search, '')
+
+  // Restoring the current colors alone would lose the redo branch.
+  await page.reload()
+  // History persists colors and IDs. Locks belong to the current page session.
+  const restored = page.getByLabel('lock color #123456', { exact: true })
+  await restored.waitFor()
+  await middle.waitFor()
+  await page.keyboard.press('Shift+z')
+  await middle.waitFor({ state: 'detached' })
+  await restored.waitFor()
+  await page.getByLabel('lock color #334455', { exact: true }).waitFor()
+  assert.equal(await page.locator('[data-palette-color-id]').count(), 2)
+  await page.close()
+  console.log('shared palette deletion, undo and redo across reload passed')
 }
 
 async function nameRetry() {
@@ -291,11 +323,13 @@ try {
   }
   await welcomeStartup()
   for (const mode of ['quota', 'collection', 'full', 'blocked']) await storage(mode)
+  await historyReload()
   await nameRetry()
   await pickerRetry(false)
   await pickerRetry(true)
   await extraction()
   await offline()
+  await checkOfflineUpgrade(browser)
 } finally {
   await browser.close()
   await server.close()

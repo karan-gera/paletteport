@@ -34,6 +34,19 @@ jobs:
       - name: Test with coverage
         run: npm run test:coverage
 
+      - name: Summarize coverage
+        if: ${{ !cancelled() && hashFiles('coverage/coverage-summary.json') != '' }}
+        run: |
+          node --input-type=commonjs <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const { total } = require('./coverage/coverage-summary.json')
+          console.log('| metric | covered | percentage |')
+          console.log('| --- | ---: | ---: |')
+          for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+            const result = total[metric]
+            console.log(`| ${metric} | ${result.covered}/${result.total} | ${result.pct}% |`)
+          }
+          NODE
+
       - name: Build
         run: npm run build
 

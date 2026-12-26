@@ -1,7 +1,7 @@
 import { reportStorageFailure } from '@/helpers/preferences'
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { initStopsFromPalette } from '@/helpers/gradientStops'
 import {
-  initStopsFromPalette,
   type GradientStop,
 } from '@/helpers/gradientGenerator'
 
