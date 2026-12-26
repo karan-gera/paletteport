@@ -17,7 +17,7 @@ function collect(dir) {
     const entry = lstatSync(join('dist', path))
     if (entry.isDirectory()) collect(path)
     else {
-      assert(entry.isFile(), 'unexpected link or special file: ' + path)
+      assert(entry.isFile() && entry.nlink === 1, 'unexpected link or special file: ' + path)
       files.set(path, createHash('sha256').update(readFileSync(join('dist', path))).digest('hex'))
     }
   }
@@ -36,7 +36,13 @@ for (const selector of ['script[type="module"][src]', 'link[rel="stylesheet"]'])
     const url = new URL(entry.src || entry.href)
     assert.equal(url.origin, 'https://paletteport.app')
     assert(files.has(url.pathname.slice(1)), 'missing entry asset ' + url.pathname)
+    assert.match(url.pathname, entry.src ? /^\/assets\/[^/]+\.js$/ : /^\/assets\/[^/]+\.css$/, 'incorrect entry type')
   }
+}
+for (const key of ['og:image', 'twitter:image']) {
+  const tags = document.querySelectorAll(`meta[property="${key}"],meta[name="${key}"]`)
+  assert.equal(tags.length, 1, key)
+  assert.equal(tags[0].content, 'https://paletteport.app/og-image.png', key)
 }
 
 // Regenerate using the candidate's own worker generator, never the live build.
