@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { hexToHsl, hslToHex, hexToOklch, oklchToHex, clamp } from '@/helpers/colorTheory'
+import { hexToHsl, hslToHex, clamp } from '@/helpers/colorTheory'
+import { hexToOklch, oklchToHex } from '@/helpers/oklab'
 
 type ColorPickerProps = {
   hex: string // 6 hex digits, no #

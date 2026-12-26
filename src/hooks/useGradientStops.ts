@@ -3,7 +3,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   initStopsFromPalette,
   type GradientStop,
-} from '@/helpers/gradientGenerator'
+} from '@/helpers/gradientStops'
 
 const MIN_STOPS = 2
 const COLLISION_GUARD = 2 // minimum % distance between stops

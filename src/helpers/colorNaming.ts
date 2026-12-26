@@ -1,4 +1,4 @@
-import { hexToOklab, type Oklab } from '@/helpers/colorTheory'
+import { hexToOklab, type Oklab } from '@/helpers/oklab'
 import { colornames } from 'color-name-list/bestof'
 
 /**

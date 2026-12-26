@@ -1,4 +1,5 @@
 import path from "path"
+import { startupProfile } from "./scripts/startup-profile"
 import fs from "fs"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -18,8 +19,21 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: "startup-profile",
+      apply: "build",
+      generateBundle(_, bundle) {
+        const chunks = Object.values(bundle).filter(file => file.type === "chunk")
+        const { gzipBytes, groups } = startupProfile(chunks)
+        console.log(`static startup JS: ${gzipBytes} bytes gzip`)
+        console.log("largest groups (rendered bytes before minification):",
+          groups.slice(0, 8).map(([name, bytes]) => `${name} ${bytes}`).join(", "))
+      },
+    },
   ],
   resolve: {
+    // Share the root Slot implementation across Radix triggers and controls.
+    dedupe: ["@radix-ui/react-slot"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
