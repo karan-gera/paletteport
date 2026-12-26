@@ -82,16 +82,16 @@ export default function AnimatedPaletteContainer({
       index={globalIndex}
       isLocked={lockedStates[globalIndex] ?? false}
       isEditing={editIndex === globalIndex}
-      onEditStart={() => onEditStart(globalIndex)}
-      onEditSave={(hex) => onEditSave(globalIndex, hex)}
+      onEditStart={onEditStart}
+      onEditSave={onEditSave}
       onEditCancel={onEditCancel}
-      onReroll={() => onReroll(globalIndex)}
-      onDelete={() => onDelete(globalIndex)}
-      onToggleLock={() => onToggleLock(globalIndex)}
-      onViewVariations={() => onViewVariations(globalIndex)}
+      onReroll={onReroll}
+      onDelete={onDelete}
+      onToggleLock={onToggleLock}
+      onViewVariations={onViewVariations}
       swapMode={swapMode}
       isSwapSelected={swapSelection === globalIndex}
-      onSwapClick={() => onSwapClick(globalIndex)}
+      onSwapClick={onSwapClick}
     />
   )
 

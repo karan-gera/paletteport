@@ -162,6 +162,7 @@ function App() {
     handleSwapClick,
     close: closeSwapMode,
   } = useSwapMode({ swapColors, setEditIndex })
+  const cancelEdit = useCallback(() => setEditIndex(null), [setEditIndex])
   const gradientState = useGradientStops(current ?? [], colorIds)
   const { syncPaletteColors } = gradientState
   const {
@@ -388,7 +389,7 @@ function App() {
                         editIndex={variationsIndex !== null ? null : editIndex}
                         onEditStart={openEdit}
                         onEditSave={handleEditSave}
-                        onEditCancel={() => setEditIndex(null)}
+                        onEditCancel={cancelEdit}
                         onReroll={rerollAt}
                         onDelete={deleteAt}
                         onToggleLock={toggleLockAt}
