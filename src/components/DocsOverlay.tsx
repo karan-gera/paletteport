@@ -1541,13 +1541,13 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
           <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
             <p>build light and dark themes from your palette. press <Kbd>f</Kbd> in palette view and choose design system.</p>
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">assign colors</h3>
-            <p>choose light or dark and set each role. background colors the page, surface fills the card and text appears on both. primary fills the button and on primary colors its label. border outlines the card.</p>
+            <p>compare the same guide in light and dark. choose which theme to edit, then pick a swatch for the page, card, text, button, button text or border. the other theme stays unchanged.</p>
             <p>black and white help small palettes meet contrast targets. reset restores just the selected theme. closing preview clears both drafts and leaves your palette unchanged.</p>
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">check contrast</h3>
-            <p>choose a suggested pair to set the button label and fill together. only palette pairs reaching 4.5:1 appear. check the fill against the card after applying a pair.</p>
+            <p>expand the check count below either preview to see failing pairs first. open suggested button pairs to set the button label and fill together. only palette pairs reaching 4.5:1 appear. check the fill against the card after applying a pair.</p>
             <p>pass means at least 4.5:1 for normal text or 3:1 for the listed interface pairs. these checks cover only the combinations shown.</p>
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">reuse both themes</h3>
-            <p>download css for variables like <code>--color-primary</code>. light is the default. set <code>data-theme="dark"</code> on a container for dark colors.</p>
+            <p>the page, card, button and button text roles export as background, surface, primary and on-primary. download css for variables like <code>--color-primary</code>. light is the default. set <code>data-theme="dark"</code> on a container for dark colors.</p>
             <p>download json for design tokens grouped by theme. this file is for design tools and cannot restore a palette backup.</p>
           </div>
         </DocArticle>

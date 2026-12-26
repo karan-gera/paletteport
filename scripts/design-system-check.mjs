@@ -34,13 +34,18 @@ try {
 
   const light = preview.getByRole('region', { name: 'light preview' })
   const dark = preview.getByRole('region', { name: 'dark preview' })
+  assert.equal(await preview.locator('details[open]').count(), 0)
+  await light.locator('summary').getByText(/all 6 contrast checks pass/).waitFor()
   const darkChecks = await dark.innerText()
   await role('light text').selectOption('#ffffff')
-  assert.match(await light.innerText(), /fail/)
+  assert.match(await light.locator('summary').innerText(), /checks fail/)
+  await light.locator('summary').press('Enter')
+  assert.match(await light.locator('li').first().innerText(), /fail/)
+  await preview.getByText('suggested button pairs', { exact: true }).press('Enter')
   await preview.getByRole('button', { name: /#000000 on #ffffff/ }).press('Enter')
-  assert.equal(await role('light primary').inputValue(), '#ffffff')
-  assert.equal(await role('light on primary').inputValue(), '#000000')
-  assert.equal(await light.getByText('subscribe').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')
+  assert.equal(await role('light button').inputValue(), '#ffffff')
+  assert.equal(await role('light button text').inputValue(), '#000000')
+  assert.equal(await light.getByText('read guide').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')
   assert.equal(await dark.innerText(), darkChecks)
 
   await activate('dark')
@@ -53,6 +58,17 @@ try {
   assert.equal(await role('light text').inputValue(), initial)
   await activate('dark')
   assert.equal(await role('dark border').inputValue(), '#123456')
+
+  await page.setViewportSize({ width: 640, height: 400 })
+  await dark.waitFor()
+  assert.equal(await light.isVisible(), false)
+  await activate('light')
+  await light.waitFor()
+  assert.equal(await dark.isVisible(), false)
+  assert.ok(await preview.evaluate(el => [...el.querySelectorAll('section, select')].every(node =>
+    node.getBoundingClientRect().right <= innerWidth + 1)))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await dark.waitFor()
 
   async function download(format) {
     const pending = page.waitForEvent('download')
