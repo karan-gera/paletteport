@@ -502,7 +502,7 @@ export default function OpenDialog({
             {/* Palette list with scroll indicators */}
             <div className="relative">
               <div
-                className={`absolute top-0 left-0 right-0 h-8 bg-gradient-to-b from-background to-transparent pointer-events-none z-10 flex items-start justify-center pt-1 transition-opacity duration-200 ${
+                className={`absolute top-0.5 inset-x-0.5 h-8 bg-gradient-to-b from-background to-transparent pointer-events-none z-10 flex items-start justify-center pt-1 transition-opacity duration-200 ${
                   canScrollUp ? 'opacity-100' : 'opacity-0'
                 }`}
               >
@@ -516,7 +516,7 @@ export default function OpenDialog({
                 tabIndex={filtered.length ? 0 : -1}
                 onKeyDown={handleListKeyDown}
                 onScroll={updateScrollIndicators}
-                className="max-h-[40vh] overflow-y-auto scrollbar-none -mx-2 px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
+                className="max-h-[40vh] overflow-y-auto scrollbar-none px-2 py-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               >
                 <span className="sr-only" aria-live="polite">
                   {filtered[selectedIndex] && `selected ${filtered[selectedIndex].name}, ${selectedIndex + 1} of ${filtered.length}`}
@@ -662,7 +662,7 @@ export default function OpenDialog({
               </div>
 
               <div
-                className={`absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background to-transparent pointer-events-none z-10 flex items-end justify-center pb-1 transition-opacity duration-200 ${
+                className={`absolute bottom-0.5 inset-x-0.5 h-8 bg-gradient-to-t from-background to-transparent pointer-events-none z-10 flex items-end justify-center pb-1 transition-opacity duration-200 ${
                   canScrollDown ? 'opacity-100' : 'opacity-0'
                 }`}
               >

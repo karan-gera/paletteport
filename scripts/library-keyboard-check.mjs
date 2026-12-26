@@ -8,6 +8,7 @@ const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
+    localStorage.setItem('color-palette:theme', 'light')
     localStorage.setItem('color-palette:first-visit-welcome', '1')
     localStorage.setItem('color-palette:collections', JSON.stringify([{ name: 'work', createdAt: '' }]))
     const group = { collection: 'work', tags: ['cool'] }
@@ -32,6 +33,28 @@ try {
   }
 
   await tabToList()
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+  // Computed outlines can still be clipped by overflow or obscured by scroll fades.
+  assert.ok(await list.evaluate(el => {
+    const style = getComputedStyle(el)
+    return style.outlineWidth === '2px' && style.outlineOffset === '-2px' && style.outlineColor === style.color
+  }), 'the focus outline should use two pixels of foreground inside the list')
+  const screenshot = await list.screenshot({ animations: 'disabled', scale: 'css' })
+  const visibleEdges = await page.evaluate(async png => {
+    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob())
+    const { width, height } = bitmap
+    const canvas = new OffscreenCanvas(width, height)
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(bitmap, 0, 0)
+    const pixels = ctx.getImageData(0, 0, width, height).data
+    const dark = (x, y) => pixels[4 * (y * width + x)] < 80
+    const x = Math.floor(width / 4)
+    const y = Math.floor(height / 2)
+    // Fractional dialog placement can antialias the outermost pixel.
+    return dark(1, y) && dark(width - 2, y) && dark(x, 1) && dark(x, height - 2)
+  }, screenshot.toString('base64'))
+  assert.ok(visibleEdges, 'the light-theme list needs visible focus on all four edges')
+
   const dialog = page.getByRole('dialog')
   const work = dialog.getByRole('button', { name: 'work', exact: true })
   const cool = dialog.getByRole('button', { name: /^cool/ })
