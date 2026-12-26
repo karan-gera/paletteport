@@ -4,7 +4,8 @@ import { Download, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import GradientStopBar from './GradientStopBar'
 import StopColorPicker from './StopColorPicker'
-import { generateLinearGradientCSS, type LinearGradientConfig } from '@/helpers/gradientGenerator'
+import { generateGradientCSS } from '@/helpers/gradientGenerator'
+import { parseGradientCSS } from '@/helpers/gradientImport'
 import { type UseGradientStopsReturn } from '@/hooks/useGradientStops'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
@@ -31,6 +32,9 @@ export default function GradientView({
   const {
     stops,
     angle,
+    geometry,
+    setGeometry,
+    importGradient,
     addStop,
     removeStop,
     moveStop,
@@ -53,12 +57,9 @@ export default function GradientView({
     [palette, colorIds],
   )
 
-  const config: LinearGradientConfig = useMemo(
-    () => ({ type: 'linear', angle, stops }),
-    [angle, stops],
-  )
-
-  const gradientCSS = useMemo(() => generateLinearGradientCSS(config), [config])
+  const gradientCSS = generateGradientCSS(gradientState.config)
+  const [cssInput, setCssInput] = useState<string | null>(null)
+  const [invalidCSS, setInvalidCSS] = useState(false)
 
   const selectedStop = stops.find(s => s.id === selectedStopId) ?? null
 
@@ -124,6 +125,38 @@ export default function GradientView({
 
   return (
     <div className="flex flex-col gap-4 w-full px-8 py-6">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+        {(['linear', 'radial', 'conic'] as const).map(type => (
+          <Button key={type} type="button" size="sm"
+            aria-pressed={type === geometry.type}
+            variant={type === geometry.type ? 'default' : 'outline'}
+            onClick={() => setGeometry({ ...geometry, type })}>{type}</Button>
+        ))}
+        <Button type="button" size="sm" variant="outline" className="ml-auto"
+          aria-expanded={cssInput !== null}
+          onClick={() => { setCssInput(cssInput === null ? '' : null); setInvalidCSS(false) }}>
+          import css
+        </Button>
+      </div>
+      {cssInput !== null && (
+        <form className="space-y-2 font-mono text-xs" onSubmit={event => {
+          event.preventDefault()
+          const parsed = parseGradientCSS(cssInput)
+          if (!parsed) return setInvalidCSS(true)
+          importGradient(parsed)
+          setSelectedStopId(null)
+          setCssInput(null)
+        }}>
+          <div className="flex gap-2">
+            <input aria-label="css gradient" value={cssInput} maxLength={8193}
+              className="flex-1 min-w-0 border border-border rounded px-2"
+              placeholder="linear-gradient(90deg, #fff, #123456)"
+              onChange={event => { setCssInput(event.target.value); setInvalidCSS(false) }} />
+            <Button type="submit" size="sm">replace gradient</Button>
+          </div>
+          {invalidCSS && <p role="alert">use a single gradient with 2–51 hex colors, ascending percentages and angles in degrees.</p>}
+        </form>
+      )}
       {/* Aspect ratio toggle */}
       <div className="flex items-center gap-3 justify-end">
         {ASPECT_RATIOS.map(({ label, ratio }) => (
@@ -194,58 +227,78 @@ export default function GradientView({
         )}
       </div>
 
-      {/* Angle control */}
-      <div className="flex items-center gap-4">
-        <label
-          htmlFor="gradient-angle"
-          className="font-mono text-xs text-muted-foreground lowercase w-10 shrink-0"
-        >
-          angle
-        </label>
-        <input
-          id="gradient-angle"
-          type="range"
-          aria-label="gradient angle"
-          min={0}
-          max={360}
-          value={angle}
-          onChange={e => setAngle(Number(e.target.value))}
-          className="flex-1 accent-foreground"
-        />
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setAngle(angle - 1)}
-            className="w-6 h-6 flex items-center justify-center rounded border border-border font-mono text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
-            aria-label="decrease angle"
-          >
-            −
-          </button>
-          <div className="relative">
-            <input
-              type="number"
-              aria-label="gradient angle in degrees"
-              min={0}
-              max={360}
-              value={angleInputValue}
-              onChange={e => handleAngleInputChange(e.target.value)}
-              onFocus={() => { angleInputFocused.current = true }}
-              onBlur={handleAngleInputBlur}
-              className="w-14 font-mono text-xs pl-2 pr-5 py-1 rounded border border-border bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            />
-            <span className="absolute right-1.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground pointer-events-none select-none">°</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setAngle(angle + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded border border-border font-mono text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
-            aria-label="increase angle"
-          >
-            +
-          </button>
+      {geometry.type !== 'linear' && (
+        <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+          {geometry.type === 'radial' && (
+            <select aria-label="radial shape" className="bg-background" value={geometry.shape}
+              onChange={event => setGeometry({ ...geometry, shape: event.target.value === 'ellipse' ? 'ellipse' : 'circle' })}>
+              <option value="circle">circle</option>
+              <option value="ellipse">ellipse</option>
+            </select>
+          )}
+          {(['x', 'y'] as const).map(axis => (
+            <label key={axis} className="flex items-center gap-2 flex-1">
+              center {axis}
+              <input type="range" min={0} max={100} value={geometry[axis]} aria-label={`center ${axis}`}
+                className="min-w-0 w-20 flex-1 accent-foreground"
+                onChange={event => setGeometry({ ...geometry, [axis]: Number(event.target.value) })} />
+              {geometry[axis]}%
+            </label>
+          ))}
         </div>
-      </div>
-
+      )}
+      {geometry.type !== 'radial' && (
+        <div className="flex items-center gap-4">
+          <label
+            htmlFor="gradient-angle"
+            className="font-mono text-xs text-muted-foreground lowercase w-10 shrink-0"
+          >
+            angle
+          </label>
+          <input
+            id="gradient-angle"
+            type="range"
+            aria-label="gradient angle"
+            min={0}
+            max={360}
+            value={angle}
+            onChange={e => setAngle(Number(e.target.value))}
+            className="flex-1 accent-foreground"
+          />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setAngle(angle - 1)}
+              className="w-6 h-6 flex items-center justify-center rounded border border-border font-mono text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+              aria-label="decrease angle"
+            >
+              −
+            </button>
+            <div className="relative">
+              <input
+                type="number"
+                aria-label="gradient angle in degrees"
+                min={0}
+                max={360}
+                value={angleInputValue}
+                onChange={e => handleAngleInputChange(e.target.value)}
+                onFocus={() => { angleInputFocused.current = true }}
+                onBlur={handleAngleInputBlur}
+                className="w-14 font-mono text-xs pl-2 pr-5 py-1 rounded border border-border bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <span className="absolute right-1.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground pointer-events-none select-none">°</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAngle(angle + 1)}
+              className="w-6 h-6 flex items-center justify-center rounded border border-border font-mono text-sm leading-none text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+              aria-label="increase angle"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      )}
       {/* Actions row */}
       <div className="flex items-center gap-2">
         <Button

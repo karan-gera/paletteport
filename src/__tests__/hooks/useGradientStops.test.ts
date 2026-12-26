@@ -28,6 +28,31 @@ describe('useGradientStops — initialization', () => {
   })
 })
 
+describe('gradient geometry', () => {
+  it('opens legacy gradients as linear and keeps linked stops when changing type', () => {
+    const original = setup()
+    const { stops } = original.result.current
+    original.unmount()
+    localStorage.setItem('color-palette:gradient', JSON.stringify({ stops, angle: 60 }))
+    const { result } = setup()
+    expect(result.current.config).toMatchObject({ type: 'linear', x: 50, y: 50, angle: 60 })
+    act(() => result.current.setGeometry({ ...result.current.geometry, type: 'radial' }))
+    expect(result.current.config).toMatchObject({ type: 'radial', stops })
+  })
+
+  it('restores imported custom stops and center on refresh before debounce', () => {
+    const { result, unmount } = setup()
+    const config = {
+      type: 'conic' as const, shape: 'circle' as const, angle: 31, x: 60, y: 0,
+      stops: result.current.stops.map(stop => ({ ...stop, source: { type: 'custom' as const } })),
+    }
+    act(() => result.current.importGradient(config))
+    window.dispatchEvent(new Event('beforeunload'))
+    unmount()
+    expect(setup().result.current.config).toEqual(config)
+  })
+})
+
 // ─── addStop ─────────────────────────────────────────────────────────────────
 
 describe('addStop', () => {

@@ -3,15 +3,16 @@ import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useListKeyboardNav } from '@/hooks/useListKeyboardNav'
 import {
-  generateLinearGradientCSS,
+  generateGradientCSS,
   generateGradientSVGFile,
   generateGradientPNGStrip,
   generateGradientTailwind,
   type LinearGradientConfig,
+  type GradientConfig,
 } from '@/helpers/gradientGenerator'
 
 type GradientExportDialogProps = {
-  config: LinearGradientConfig
+  config: LinearGradientConfig | GradientConfig
   aspectRatio: number
   onCancel: () => void
   onCopied?: (message: string) => void
@@ -40,14 +41,14 @@ function buildFormats(aspectRatio: number): ExportFormat[] {
     {
       id: 'css',
       label: 'CSS',
-      description: 'linear-gradient(...) — paste into any stylesheet',
+      description: 'paste into any stylesheet',
       ext: '',
       action: 'copy',
     },
     {
       id: 'tailwind',
       label: 'Tailwind',
-      description: 'bg-gradient-to-r from-[…] — paste into className',
+      description: 'paste into a tailwind class list',
       ext: '',
       action: 'copy',
     },
@@ -89,7 +90,9 @@ export default function GradientExportDialog({
 }: GradientExportDialogProps) {
   const [view, setView] = useState<DialogView>({ type: 'selecting' })
   const [isExporting, setIsExporting] = useState(false)
-  const formats = useMemo(() => buildFormats(aspectRatio), [aspectRatio])
+  const formats = useMemo(() => buildFormats(aspectRatio).filter(
+    format => config.type !== 'conic' || format.id !== 'svg',
+  ), [aspectRatio, config.type])
   const dialogRef = useRef<HTMLDivElement>(null)
   const initialActionRef = useRef<HTMLButtonElement>(null)
   const formatButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -161,7 +164,7 @@ export default function GradientExportDialog({
 
       try {
         if (format.id === 'css') {
-          const css = generateLinearGradientCSS(config)
+          const css = generateGradientCSS(config)
           await navigator.clipboard.writeText(css)
           setView({ type: 'confirmation', formatId: 'css' })
           onCopied?.('copied css gradient')

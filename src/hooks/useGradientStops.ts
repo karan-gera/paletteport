@@ -3,6 +3,8 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   initStopsFromPalette,
   type GradientStop,
+  type GradientConfig,
+  type GradientGeometry,
 } from '@/helpers/gradientGenerator'
 
 const MIN_STOPS = 2
@@ -16,6 +18,10 @@ type ColorSource =
   | { type: 'custom'; hex: string }
 
 export type UseGradientStopsReturn = {
+  geometry: GradientGeometry
+  config: GradientConfig
+  setGeometry: (geometry: GradientGeometry) => void
+  importGradient: (config: GradientConfig) => void
   stops: GradientStop[]
   angle: number
   addStop: (position: number, source: ColorSource) => void
@@ -56,7 +62,7 @@ function sourceToStop(
   }
 }
 
-type PersistedGradient = {
+type PersistedGradient = Partial<GradientGeometry> & {
   stops: GradientStop[]
   angle: number
 }
@@ -67,7 +73,11 @@ function loadPersisted(): PersistedGradient | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as PersistedGradient
     if (!Array.isArray(parsed.stops) || parsed.stops.length < MIN_STOPS) return null
-    if (typeof parsed.angle !== 'number') return null
+    if (!Number.isFinite(parsed.angle)) return null
+    if (!parsed.stops.every(s => typeof s?.id === 'string' && typeof s.hex === 'string'
+      && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(s.hex)
+      && Number.isFinite(s.position) && s.position >= 0 && s.position <= 100
+      && (s.source?.type === 'custom' || (s.source?.type === 'palette' && typeof s.source.colorId === 'string')))) return null
     return parsed
   } catch (e) {
     console.warn('[useGradientStops] Failed to load persisted state:', e)
@@ -88,11 +98,23 @@ export function useGradientStops(
     () => persisted?.angle ?? DEFAULT_ANGLE,
   )
 
+  const [geometry, setGeometry] = useState<GradientGeometry>(() => ({
+    type: persisted?.type === 'radial' || persisted?.type === 'conic' ? persisted.type : 'linear',
+    shape: persisted?.shape === 'ellipse' ? 'ellipse' : 'circle',
+    x: typeof persisted?.x === 'number' ? clamp(persisted.x, 0, 100) : 50,
+    y: typeof persisted?.y === 'number' ? clamp(persisted.y, 0, 100) : 50,
+  }))
+  const importGradient = useCallback(({ stops, angle, ...geometry }: GradientConfig) => {
+    setGeometry(geometry)
+    setAngleState(angle)
+    setStops(stops)
+  }, [])
+
   // Keep a ref with the latest values so beforeunload can flush synchronously
-  const latestRef = useRef({ stops, angle })
+  const latestRef = useRef({ stops, angle, ...geometry })
   useEffect(() => {
-    latestRef.current = { stops, angle }
-  }, [stops, angle])
+    latestRef.current = { stops, angle, ...geometry }
+  }, [stops, angle, geometry])
 
   // Debounced save to localStorage whenever stops or angle change
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -100,7 +122,7 @@ export function useGradientStops(
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ stops, angle }))
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ stops, angle, ...geometry }))
       } catch (e) {
         reportStorageFailure()
         console.warn('[useGradientStops] Failed to save state:', e)
@@ -109,7 +131,7 @@ export function useGradientStops(
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
     }
-  }, [stops, angle])
+  }, [stops, angle, geometry])
 
   // Flush latest values synchronously on page unload so a refresh mid-debounce
   // doesn't revert to the previously-saved state
@@ -192,6 +214,10 @@ export function useGradientStops(
   }, [])
 
   return {
+    geometry,
+    config: { stops, angle, ...geometry },
+    setGeometry,
+    importGradient,
     stops,
     angle,
     addStop,
