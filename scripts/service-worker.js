@@ -3,11 +3,12 @@ const prefix = 'paletteport-shell-'
 const cacheName = prefix + version
 const scope = self.registration.scope
 const shell = new URL('index.html', scope).href
+const previewFonts = new Set(assets.filter(path => path.startsWith('fonts/preview/')).map(path => new URL(path, scope).href))
 const urls = new Set(assets.map(path => new URL(path, scope).href))
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll([...urls].map(url => new Request(url, { cache: 'no-cache' })))
+    cache.addAll([...urls].filter(url => !previewFonts.has(url)).map(url => new Request(url, { cache: 'no-cache' })))
   ))
 })
 
@@ -32,6 +33,16 @@ self.addEventListener('fetch', event => {
       const response = await cache.match(navigation ? shell : url.href)
       if (response) return response
     } catch { /* cache storage may be blocked or evicted */ }
-    return fetch(request)
+    if (!previewFonts.has(url.href)) return fetch(request)
+
+    // Keep optional fonts in this build's cache only after the preview uses them.
+    const response = await fetch(request, { cache: 'no-cache' })
+    if (response.ok && response.status !== 206) {
+      try {
+        const cache = await caches.open(cacheName)
+        await cache.put(url.href, response.clone())
+      } catch { /* still render the font when storage is unavailable */ }
+    }
+    return response
   })())
 })

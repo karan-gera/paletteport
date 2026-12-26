@@ -9,7 +9,7 @@ import {
   Star,
 } from 'lucide-react'
 
-const PROJECT_URL = 'https://github.com/karan-gera/color-palette'
+const PROJECT_URL = 'https://github.com/karan-gera/paletteport'
 const ISSUES_URL = `${PROJECT_URL}/issues/new`
 const LICENSE_URL = `${PROJECT_URL}/blob/main/LICENSE`
 
@@ -92,7 +92,7 @@ export default function AboutTab() {
         <div className="border-t border-[var(--docs-accent-border)] pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
           <p className="mb-2 text-xs font-medium">how color results are produced</p>
           <p className="text-xs leading-5 text-muted-foreground">
-            color generation and analysis are deterministic. no generative ai runs in paletteport; ai programming assistance was used during development.
+            color generation and analysis run in your browser. no generative ai runs in paletteport; ai programming assistance was used during development.
           </p>
         </div>
       </section>
@@ -121,10 +121,10 @@ export default function AboutTab() {
             <HardDrive className="size-4 text-muted-foreground" aria-hidden="true" />
             <h4 className="text-sm font-medium">saved in your browser</h4>
             <p className="text-xs leading-5 text-muted-foreground">
-              palettes and preferences are saved in this browser. paletteport has no accounts, analytics, or cloud subscription.
+              paletteport saves palettes and preferences in this browser when storage is available. there are no accounts or cloud sync. share links include colors and may include lock settings in the url, which can appear in browser history and server logs.
             </p>
             <p className="text-xs leading-5 text-muted-foreground">
-              export and import palettes whenever you like, whether they are your own backups or files shared by someone else. keep those files in any storage service you choose; palettes saved inside the app are limited only by your browser's available storage.
+              browser storage is limited. clearing site data removes local saves. export a backup before clearing data or switching browsers.
             </p>
           </div>
         </div>

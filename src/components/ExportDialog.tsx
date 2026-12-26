@@ -655,7 +655,7 @@ function ExportHowToUseView({ format, onBack, onDone }: ExportHowToUseViewProps)
             <p className="text-[11px] text-muted-foreground font-mono leading-relaxed">
               we'd love to add support for more formats!{' '}
               <a
-                href="https://github.com/karan-gera/color-palette/issues/new"
+                href="https://github.com/karan-gera/paletteport/issues/new"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-foreground underline underline-offset-2"
