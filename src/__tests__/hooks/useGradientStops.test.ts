@@ -51,6 +51,18 @@ describe('gradient geometry', () => {
     expect(result.current.stops.at(-1)?.position).toBe(50)
   })
 
+  it('rejects oversized gradients from storage and direct imports', () => {
+    const config = parseGradientCSS('conic-gradient(#fff, #000)')!
+    config.stops = Array.from({ length: 52 }, (_, i) => ({
+      ...config.stops[0], id: String(i), position: i,
+    }))
+    localStorage.setItem('color-palette:gradient', JSON.stringify(config))
+    const { result } = setup()
+    expect(result.current.stops).toHaveLength(COLORS.length)
+    act(() => result.current.importGradient(config))
+    expect(result.current.config.type).toBe('linear')
+    expect(result.current.stops).toHaveLength(COLORS.length)
+  })
 
   it('opens legacy gradients as linear and keeps linked stops when changing type', () => {
     const original = setup()

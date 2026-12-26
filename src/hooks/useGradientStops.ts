@@ -73,7 +73,7 @@ function loadPersisted(): PersistedGradient | null {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as PersistedGradient
-    if (!Array.isArray(parsed.stops) || parsed.stops.length < MIN_STOPS) return null
+    if (!Array.isArray(parsed.stops) || parsed.stops.length < MIN_STOPS || parsed.stops.length > MAX_GRADIENT_STOPS) return null
     if (!Number.isFinite(parsed.angle)) return null
     if (!parsed.stops.every(s => typeof s?.id === 'string' && typeof s.hex === 'string'
       && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(s.hex)
@@ -106,6 +106,7 @@ export function useGradientStops(
     y: typeof persisted?.y === 'number' ? clamp(persisted.y, 0, 100) : 50,
   }))
   const importGradient = useCallback(({ stops, angle, ...geometry }: GradientConfig) => {
+    if (stops.length < MIN_STOPS || stops.length > MAX_GRADIENT_STOPS) return
     setGeometry(geometry)
     setAngleState(angle)
     setStops(stops)
