@@ -301,3 +301,30 @@ does not require installation for normal tests.
 - Verify the implementation against the scenarios. Keep the tool only if it
   improves implementation or review beyond the tests and issue record.
   Otherwise retain the scenario conventions alone.
+
+## First color-name import
+
+Build the baseline (measured here at `5a54c39`) and candidate separately with
+the same lockfile and Node version. Keep the baseline output outside the
+candidate checkout. From the candidate root, run:
+
+```sh
+npm run build
+npm test -- compactColorNames colorNaming
+node scripts/benchmark-color-import.mjs /path/to/baseline/dist
+```
+
+The optional baseline enables a browser comparison of all installed colors
+and selected boundary and CSS alias cases. The benchmark serves the actual
+lazy chunk with gzip on loopback, checks one request and its encoded body
+size, and alternates fresh page loads in headless Chromium at 4× CPU slowdown.
+It discards four warmups and reports medians across 20 samples per build.
+Service workers are blocked during timing. The browser suite separately
+checks lazy loading, retry and offline behavior.
+
+On macOS arm64 with Node 24.24.0, the chunk went from 53,522 to 44,488 bytes
+gzip and 44,912 to 39,263 bytes Brotli (Node defaults). Median dynamic import
+time went from 8.75 to 7.30 ms. Time from response end to import resolution
+went from 7.50 to 6.15 ms. This interval includes scheduling and evaluation,
+and some parsing may overlap transfer. These are local observations, not CI
+thresholds or end-to-end interaction timings.
