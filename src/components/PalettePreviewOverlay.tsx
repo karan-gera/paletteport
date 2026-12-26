@@ -1,6 +1,6 @@
 import { autoAssignUIRoles, autoAssignTitleRoles, buildThemeVars, type RoleIndices, type UIRoles, type UIColors } from '@/helpers/paletteVisualization'
 import { preferences } from '@/helpers/preferences'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { Suspense, useState, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { X, LayoutDashboard, Users, BarChart3, Settings } from 'lucide-react'
 import { AreaChart, Area, XAxis, CartesianGrid } from 'recharts'
@@ -14,7 +14,12 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useModalOverlayFocus } from '@/hooks/useModalOverlayFocus'
 
-type PreviewMode = 'mosaic' | 'ui' | 'title'
+import { lazySurface } from './lazySurface'
+import type { DesignSystem } from '@/helpers/designRoles'
+
+const DesignSystemPreview = lazySurface(() => import('./DesignSystemPreview'))
+
+type PreviewMode = 'mosaic' | 'ui' | 'title' | 'system'
 type TitleLayout = 'hero' | 'editorial' | 'poster'
 
 type PalettePreviewOverlayProps = {
@@ -26,6 +31,7 @@ const MODES: Array<{ id: PreviewMode; label: string }> = [
   { id: 'mosaic',  label: 'mosaic'      },
   { id: 'ui',     label: 'ui elements' },
   { id: 'title',  label: 'title design' },
+  { id: 'system', label: 'design system' },
 ]
 
 const TITLE_LAYOUTS: Array<{ id: TitleLayout; label: string }> = [
@@ -660,6 +666,7 @@ function TitlePoster({ heading, subtitle, onHeadingChange, onSubtitleChange, col
 export default function PalettePreviewOverlay({ palette, onClose }: PalettePreviewOverlayProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const overlayRef = useModalOverlayFocus({ onClose })
+  const [draft, setDraft] = useState<DesignSystem>()
   const [mode, setMode] = useState<PreviewMode>(
     () => (preferences.getItem(MODE_KEY) as PreviewMode | null) ?? 'mosaic'
   )
@@ -757,10 +764,10 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
 
       {/* Top bar — relative z-10 so role-picker popovers render above the content area */}
       <div className="shrink-0 border-b border-border/50 bg-background/80 backdrop-blur-sm relative z-10">
-        <div className="h-12 flex items-center px-4 gap-2">
+        <div className="min-h-12 flex flex-wrap items-center px-4 py-2 gap-2">
 
           {/* View mode switcher */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {MODES.map(m => (
               <Button
                 key={m.id}
@@ -821,6 +828,11 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
 
       {/* Content area */}
       <div className="flex-1 overflow-hidden">
+        {mode === 'system' && (
+          <Suspense fallback={<p role="status">loading design system…</p>}>
+            <DesignSystemPreview palette={palette} draft={draft} onChange={setDraft} />
+          </Suspense>
+        )}
         {mode === 'mosaic'  && <MosaicPlaceholder palette={palette} />}
         {mode === 'ui'      && <UIElementsMode palette={palette} roles={uiRoles} colors={uiColors} onRolesChange={setUIRoles} />}
         {mode === 'title'   && titleLayout === 'hero'      && <TitleHero      {...titleProps} />}
