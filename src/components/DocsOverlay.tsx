@@ -30,6 +30,15 @@ const TABS: { id: Tab; label: string }[] = [
 
 const CHANGELOG = [
   {
+    version: '0.25',
+    title: 'creative tools',
+    items: [
+      'sample a rectangle by dragging or entering percentage bounds',
+      'download code formats and import swatches in nine formats',
+      'edit radial and conic gradients or paste css gradient values',
+    ],
+  },
+  {
     version: __APP_VERSION__,
     title: 'workspace reliability',
     items: [
@@ -283,6 +292,7 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'page', id: 'save-open', label: 'save & open' },
   { type: 'page', id: 'collections', label: 'collections' },
   { type: 'page', id: 'tags', label: 'tags' },
+  { type: 'page', id: 'swatches', label: 'import swatches' },
   { type: 'page', id: 'backup', label: 'import / export palettes' },
   { type: 'section', label: 'copy & share' },
   { type: 'page', id: 'copy-formats', label: 'copy formats' },
@@ -292,7 +302,9 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'section', label: 'color tools' },
   { type: 'page', id: 'edit-mode', label: 'edit mode' },
   { type: 'page', id: 'gradient', label: 'gradient generator' },
+  { type: 'page', id: 'gradient-css', label: 'gradient shapes & css' },
   { type: 'page', id: 'preview', label: 'palette preview' },
+  { type: 'page', id: 'regions', label: 'extract a region' },
   { type: 'page', id: 'extract', label: 'extract from image' },
   { type: 'page', id: 'color-picker', label: 'color picker' },
   { type: 'page', id: 'color-naming', label: 'color naming' },
@@ -789,7 +801,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
 
           <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
             <p>
-              art app files include "how to use" import instructions.
+              to save css, json, tailwind or scss, select download code formats as files before choosing a format. art app files include "how to use" import instructions.
             </p>
             <p>
               <Kbd>↑</Kbd><Kbd>↓</Kbd> to navigate, <Kbd>enter</Kbd> to export. format not listed? click any hex code to copy individually.
@@ -1175,6 +1187,17 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
         </DocArticle>
       )
 
+    case 'swatches':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
+            <p>save the colors from a palette file in your library. press <Kbd>o</Kbd>, choose import swatches and select the file. open the new palette to use it.</p>
+            <p>use files exported as css, scss, json, tailwind, ase, aco, procreate swatches, gimp or paint.net. use the app’s own layout for css, scss, tailwind and procreate.</p>
+            <p>each file can hold up to ten opaque rgb colors and must fit within 1 mib. to restore collections and tags, use the separate backup import.</p>
+          </div>
+        </DocArticle>
+      )
+
     case 'tags':
       return (
         <DocArticle title={title}>
@@ -1464,12 +1487,27 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
         </DocArticle>
       )
 
+    case 'gradient-css':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
+            <p>use a radial circle or ellipse to spread colors out from a point or conic to sweep them around it. move the center with the horizontal and vertical controls. the conic angle sets where the sweep starts.</p>
+            <p>choose import css and paste a single gradient value. use 2–51 hex colors with optional percentage positions in ascending order. choose replace gradient to apply the new stops. imported stops have their own colors, so editing your palette leaves them unchanged.</p>
+            <p>use edit stop to select a color by number when multiple stops share a position.</p>
+            <Demo label="conic gradient">
+              <div className="w-full h-24 rounded" style={{ background: 'conic-gradient(from 45deg at 35% 50%, #13547a 0%, #80d0c7 50%, #13547a 100%)' }} />
+            </Demo>
+            <code className="block break-words text-xs">conic-gradient(from 45deg at 35% 50%, #13547a 0%, #80d0c7 50%, #13547a 100%)</code>
+          </div>
+        </DocArticle>
+      )
+
     case 'gradient':
       return (
         <DocArticle title={title}>
           <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
             <p>
-              the gradient generator turns your palette into a linear gradient. switch to it with <Kbd>G</Kbd> or the tab strip on the right edge of the screen.
+              turn your palette into a linear, radial or conic gradient. switch to it with <Kbd>G</Kbd> or the tab strip on the right edge of the screen.
             </p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">stop bar</h3>
@@ -1493,7 +1531,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">angle</h3>
             <p>
-              the angle slider and +/− buttons set the gradient direction in degrees (0–360°). you can also type directly into the field — it normalizes on blur (e.g. 400 → 360, empty → 90).
+              for linear and conic gradients, the angle slider and +/− buttons set the direction in degrees (0–360°). you can also type directly into the field — it normalizes on blur (e.g. 400 → 360, empty → 90).
             </p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">aspect ratio</h3>
@@ -1511,16 +1549,27 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               press <Kbd>E</Kbd> while in gradient view (or click the export button) to open the export dialog. available formats:
             </p>
             <ul className="list-disc list-inside space-y-1 text-[13px]">
-              <li><strong className="text-foreground font-medium">css</strong> — <code className="font-mono text-[11px]">linear-gradient(...)</code> value, ready to paste</li>
-              <li><strong className="text-foreground font-medium">tailwind</strong> — utility classes using <code className="font-mono text-[11px]">from-[...]</code>, <code className="font-mono text-[11px]">via-[...]</code>, <code className="font-mono text-[11px]">to-[...]</code></li>
-              <li><strong className="text-foreground font-medium">svg</strong> — standalone svg file with a <code className="font-mono text-[11px]">linearGradient</code> element</li>
+              <li><strong className="text-foreground font-medium">css</strong> — a gradient value ready to paste</li>
+              <li><strong className="text-foreground font-medium">tailwind</strong> — utility classes for simple directions or an arbitrary value to preserve complex gradients</li>
+              <li><strong className="text-foreground font-medium">svg</strong> — available for linear and radial gradients</li>
               <li><strong className="text-foreground font-medium">png</strong> — rasterized image at up to 1920px, matching the selected aspect ratio</li>
             </ul>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">persistence</h3>
             <p>
-              your stops, angle, and aspect ratio are saved automatically and restored when you return to the gradient view.
+              your gradient type, center, stops, angle and aspect ratio are saved automatically and restored when you return to the gradient view.
             </p>
+          </div>
+        </DocArticle>
+      )
+
+    case 'regions':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
+            <p>sample a detail without cropping your original image. in the extract view, load an image and drag a rectangle over the preview. release to sample the selection.</p>
+            <p>for precise edges, open region bounds. enter the left, top, right and bottom edges as percentages measured from the top left, then choose extract region.</p>
+            <p>choose whole image to sample everything again. select the swatches you want before adding them to your palette.</p>
           </div>
         </DocArticle>
       )
@@ -1590,7 +1639,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">how it works</h3>
             <p>
-              the canvas api scales the image to at most 150 pixels on its longest side and samples every third pixel. samples with alpha values of 128 or lower are ignored, then deterministic k-means clustering groups the remaining colors into up to 10 weighted clusters. duplicate centroids are removed, so flat or limited-color images show only the distinct colors available.
+              the canvas api scales the image to at most 150 pixels on its longest side and samples pixels from the selected area. samples with alpha values of 128 or lower are ignored, then deterministic k-means clustering groups the remaining colors into up to 10 weighted clusters. duplicate centroids are removed, so flat or limited-color images show only the distinct colors available.
             </p>
           </div>
         </DocArticle>
