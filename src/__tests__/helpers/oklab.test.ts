@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hexToOklab, hexToOklch, oklchToHex } from '@/helpers/oklab'
+import { hexToOklab, hexToOklch, oklchToHex } from '@/helpers/colorTheory'
 
 describe('perceptual color conversions', () => {
   it('maps red to the reference oklab coordinates', () => {

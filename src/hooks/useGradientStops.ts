@@ -1,9 +1,9 @@
 import { reportStorageFailure } from '@/helpers/preferences'
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { initStopsFromPalette } from '@/helpers/gradientStops'
 import {
-  initStopsFromPalette,
   type GradientStop,
-} from '@/helpers/gradientStops'
+} from '@/helpers/gradientGenerator'
 
 const MIN_STOPS = 2
 const COLLISION_GUARD = 2 // minimum % distance between stops

@@ -22,7 +22,7 @@ export default defineConfig({
     {
       name: "startup-profile",
       apply: "build",
-      generateBundle(_, bundle) {
+      writeBundle(_, bundle) {
         const chunks = Object.values(bundle).filter(file => file.type === "chunk")
         const { gzipBytes, groups } = startupProfile(chunks)
         console.log(`static startup JS: ${gzipBytes} bytes gzip`)
