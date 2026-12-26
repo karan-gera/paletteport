@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { checkOfflineUpgrade } from './offline-upgrade.mjs'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const base = server.resolvedUrls.local[0]
@@ -324,6 +325,7 @@ try {
   await pickerRetry(true)
   await extraction()
   await offline()
+  await checkOfflineUpgrade(browser)
 } finally {
   await browser.close()
   await server.close()
