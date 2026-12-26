@@ -133,6 +133,33 @@ async function storage(mode) {
   console.log('storage', mode, 'passed')
 }
 
+async function historyReload() {
+  const page = await browser.newPage({ serviceWorkers: 'block', reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('color-palette:first-visit-welcome', '1'))
+  await page.goto(base + '?colors=123456-abcdef-334455&locked=1-0-0')
+  const locked = page.getByLabel('unlock color #123456', { exact: true })
+  const middle = page.getByLabel('lock color #abcdef', { exact: true })
+  await locked.waitFor()
+  await middle.waitFor()
+  await page.keyboard.press('Shift+Digit2')
+  await middle.waitFor({ state: 'detached' })
+  await locked.waitFor()
+  await page.keyboard.press('z')
+  await middle.waitFor()
+  await locked.waitFor()
+  assert.equal(new URL(page.url()).search, '')
+
+  // Restoring the current colors alone would lose the redo branch.
+  await page.reload()
+  await middle.waitFor()
+  await page.keyboard.press('Shift+z')
+  await middle.waitFor({ state: 'detached' })
+  await page.getByLabel('lock color #334455', { exact: true }).waitFor()
+  assert.equal(await page.locator('[data-palette-color-id]').count(), 2)
+  await page.close()
+  console.log('shared palette deletion, undo and redo across reload passed')
+}
+
 async function nameRetry() {
   const page = await browser.newPage({ serviceWorkers: 'block' })
   await page.addInitScript(() => localStorage.setItem('color-palette:first-visit-welcome', '1'))
@@ -291,6 +318,7 @@ try {
   }
   await welcomeStartup()
   for (const mode of ['quota', 'collection', 'full', 'blocked']) await storage(mode)
+  await historyReload()
   await nameRetry()
   await pickerRetry(false)
   await pickerRetry(true)
