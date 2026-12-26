@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   initStopsFromPalette,
   generateLinearGradientCSS,
   generateGradientSVGFile,
+  generateGradientPNGStrip,
   generateGradientTailwind,
   type LinearGradientConfig,
 } from '@/helpers/gradientGenerator'
@@ -209,5 +210,44 @@ describe('generateGradientTailwind', () => {
   it('angle 0 maps to bg-gradient-to-t', () => {
     const result = generateGradientTailwind(makeConfig(TWO_COLORS, TWO_IDS, 0))
     expect(result.css).toContain('bg-gradient-to-t')
+  })
+})
+
+describe('generateGradientPNGStrip', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  function stubCanvas(output: Blob | null) {
+    const gradient = { addColorStop: vi.fn() }
+    const context = {
+      createLinearGradient: vi.fn(() => gradient),
+      fillStyle: null,
+      fillRect: vi.fn(),
+    }
+    const canvas = document.createElement('canvas')
+    Object.defineProperty(canvas, 'getContext', { value: () => context })
+    vi.spyOn(canvas, 'toBlob').mockImplementation(callback => callback(output))
+    vi.spyOn(document, 'createElement').mockReturnValue(canvas)
+    return { canvas, gradient, context }
+  }
+
+  it('paints the full portrait image with normalized stops and returns the encoded PNG', async () => {
+    const output = new Blob(['png'], { type: 'image/png' })
+    const { canvas, gradient, context } = stubCanvas(output)
+    const stops = initStopsFromPalette(THREE_COLORS, THREE_IDS).reverse()
+    const png = await generateGradientPNGStrip({ type: 'linear', angle: 90, stops }, 9 / 16)
+
+    expect(canvas).toMatchObject({ width: 1080, height: 1920 })
+    expect(gradient.addColorStop.mock.calls).toEqual([[0, '#ff0000'], [0.5, '#00ff00'], [1, '#0000ff']])
+    expect(context.fillStyle).toBe(gradient)
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 1080, 1920)
+    expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png')
+    expect(png).toBe(output)
+  })
+
+  it('rejects when the browser cannot encode the image', async () => {
+    stubCanvas(null)
+    await expect(generateGradientPNGStrip({
+      type: 'linear', angle: 0, stops: initStopsFromPalette(TWO_COLORS, TWO_IDS),
+    })).rejects.toThrow(/toBlob/)
   })
 })

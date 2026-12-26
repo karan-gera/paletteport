@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useGradientStops } from '@/hooks/useGradientStops'
 
@@ -269,5 +269,28 @@ describe('resetToPalette', () => {
       result.current.resetToPalette(TWO_COLORS, TWO_IDS)
     })
     expect(result.current.stops.every(s => s.source.type === 'palette')).toBe(true)
+  })
+})
+
+describe('restoring gradient edits', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it.each(['idle', 'beforeunload'])('restores the latest angle and stop after %s', trigger => {
+    vi.useFakeTimers()
+    const { result, unmount } = setup()
+    const middle = result.current.stops[1].id
+    act(() => result.current.setAngle(30))
+    act(() => result.current.setAngle(145))
+    act(() => result.current.moveStop(middle, 37))
+    if (trigger === 'idle') {
+      act(() => vi.advanceTimersByTime(1000))
+    } else {
+      window.dispatchEvent(new Event('beforeunload'))
+    }
+    unmount()
+
+    const restored = setup().result.current
+    expect(restored.angle).toBe(145)
+    expect(restored.stops[1]).toMatchObject({ position: 37, hex: COLORS[1] })
   })
 })

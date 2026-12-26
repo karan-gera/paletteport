@@ -39,11 +39,15 @@ describe('encodePaletteToUrl', () => {
     expect(result).not.toMatch(/#[0-9a-f]{6}/)
   })
 
-  it('omits locked param when all are unlocked', async () => {
+  it('omits locked for an all-unlocked palette, so the link reopens with every color locked', async () => {
     setupLocation('https://example.com/')
-    const { encodePaletteToUrl } = await import('@/helpers/urlShare')
-    const result = encodePaletteToUrl(['#ff5733'], [false])
-    expect(result).not.toContain('locked')
+    const { encodePaletteToUrl, decodePaletteFromUrl } = await import('@/helpers/urlShare')
+    const colors = ['#ff5733', '#3498db']
+    const result = encodePaletteToUrl(colors, [false, false])
+    expect(new URL(result).searchParams.has('locked')).toBe(false)
+
+    setupLocation(result)
+    expect(decodePaletteFromUrl()).toEqual({ colors, lockedStates: [true, true] })
   })
 
   it('includes locked param when any color is locked', async () => {
@@ -140,5 +144,33 @@ describe('clearUrlParams', () => {
     const newUrl = mockReplaceState.mock.calls[0][2] as string
     expect(newUrl).not.toContain('colors')
     expect(newUrl).not.toContain('locked')
+  })
+})
+
+describe('copyShareUrl', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('copies a link that restores colors and mixed lock states on the same path', async () => {
+    setupLocation('https://example.org/editor/?colors=000000')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const { copyShareUrl, decodePaletteFromUrl } = await import('@/helpers/urlShare')
+    const colors = ['#123456', '#abcdef']
+    const lockedStates = [false, true]
+
+    await expect(copyShareUrl(colors, lockedStates)).resolves.toBe(true)
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('https://example.org/editor/?colors=123456-abcdef&locked=0-1')
+    setupLocation(writeText.mock.calls[0][0])
+    expect(decodePaletteFromUrl()).toEqual({ colors, lockedStates })
+  })
+
+  it('reports failure when clipboard permission is denied', async () => {
+    setupLocation('https://example.org/')
+    const writeText = vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError'))
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { copyShareUrl } = await import('@/helpers/urlShare')
+    await expect(copyShareUrl(['#123456'], [true])).resolves.toBe(false)
+    expect(writeText).toHaveBeenCalledOnce()
   })
 })
