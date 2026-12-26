@@ -1,6 +1,6 @@
 # PalettePort performance audit
 
-Last reviewed: 2026-09-12
+Historical measurements from September 2026. See [the December results](TODO.md#performance-baseline) for the current local build.
 
 This is the durable performance record for the desktop application. The goal is not merely to perform well on the development machine. The core palette workflow should remain readable and usable on a slow connection and a low-power device.
 
@@ -12,9 +12,15 @@ Mobile layout remains deferred, but mobile-class network and CPU constraints are
 
 The app is fast on a good machine and connection. A five-color reroll still updates within 75 ms with a six-times CPU slowdown, and the live app makes only first-party requests.
 
-Cold startup is not ready for constrained users. The production app requires a 389 KB compressed JavaScript file before it can show meaningful content. On the poor-network profile below, the page remained without meaningful content for about 9.3 seconds. More than half of the downloaded JavaScript was unused after the initial screen settled.
+The first alpha split removed documentation, palette preview, Recharts, and D3
+from startup. The split measured 252.49 KB gzip; the 2026-09-13 local production
+build is 256.41 KB gzip with about 347 KB estimated initial transfer. This is a
+material improvement over the 386.40 KB baseline but remains above the beta
+budgets.
 
-The app also does not start offline, even immediately after a successful online visit. The current in-app statement that the tool “works offline” is false.
+The app still does not start offline, even immediately after a successful online
+visit. Public application copy now states that offline startup is not guaranteed;
+reliable offline startup remains a beta gate.
 
 ## Test setup
 
@@ -38,7 +44,7 @@ These are controlled lab results, not field telemetry. The application correctly
 
 ## Measured results
 
-### A-10 optional-surface split
+### A-12 optional-surface split
 
 Measured locally from production builds of `main` at `276ded3` and
 `perf/lazy-optional-surfaces` on 2026-09-12. Gzip values in the first table are
@@ -56,7 +62,7 @@ palette settled.
 | Populated document elements | 1,266 | 731 | −535 (−42.3%) |
 | Closed documentation subtree | 535 | 0 | −535 (−100%) |
 
-The production build now emits these entry and async assets (Vite-reported
+The measured post-split production build emitted these entry and async assets (Vite-reported
 sizes):
 
 | Asset | Loading boundary | Minified | Gzip |
@@ -95,9 +101,9 @@ FCP is first contentful paint. LCP is largest contentful paint. CLS measures une
 
 For comparison, the static landing page on the poor-network profile reached FCP and LCP in 772 ms, with 0.040 CLS and no long tasks. The landing page proves the visual design itself is not the problem. The application startup path is.
 
-### Initial transfer
+### Historical initial transfer before A-12
 
-The populated app made seven first-party requests and transferred about 481 KB:
+Before A-12, the populated app made seven first-party requests and transferred about 481 KB:
 
 | Resource | Transfer | Share |
 |---|---:|---:|
@@ -108,11 +114,11 @@ The populated app made seven first-party requests and transferred about 481 KB:
 
 The resources expand to about 1.48 MB after decompression. No analytics, advertising, Google Fonts, or other third-party request appeared. That is a strong result and should remain a release invariant.
 
-GitHub Pages currently serves even hashed JavaScript and CSS with `Cache-Control: max-age=600`. A repeat visit may revalidate after ten minutes. There is no service worker to provide a reliable cached navigation.
+GitHub Pages currently serves even hashed JavaScript and CSS with `Cache-Control: max-age=600`. A repeat visit may revalidate after ten minutes. That build had no service worker. The December candidate includes one.
 
-The first visit to the root is also redirected to the static landing page by inline browser JavaScript. That requires two document requests instead of one and adds another round trip on a high-latency connection. If the production URL keeps a landing page, serve it directly at the entry URL rather than discovering the redirect in the browser.
+The root now loads the application directly. The optional landing route was removed in #19.
 
-### Code actually needed at startup
+### Historical code needed at startup before A-12
 
 The production build emits one JavaScript file:
 
@@ -134,7 +140,7 @@ An independent minified bundle breakdown identified the largest groups:
 
 The breakdown comes from a separate esbuild diagnostic and is directional rather than a byte-for-byte map of Vite’s gzip output. It is enough to identify the first split: Recharts and the preview UI should not be in the startup chunk.
 
-### Startup DOM
+### Historical startup DOM before A-12
 
 The initial populated screen contains 1,246 DOM elements.
 
@@ -155,15 +161,19 @@ The keyboard-hints groups also shifted when the custom fonts completed. The app 
 - Five-color reroll with a 6× CPU slowdown: DOM update in 74 ms. This is acceptable.
 - The following 800 ms of reroll animation consumed about 220 ms of main-thread task time, with 11 layouts and 61 style recalculations.
 - Extracting colors from the bundled 1200 × 630 OG image with a 6× CPU slowdown took 309 ms and produced 58 ms and 170 ms long tasks.
-- The extraction result contained duplicate centroids, so the existing stale deduplication test describes a real correctness gap as well as unnecessary work.
+- The extraction result contained duplicate centroids in this historical trace.
+  A-13 fixed the correctness issue; the main-thread performance measurement still
+  motivates the beta worker migration.
 
 Image scaling and k-means clustering currently run synchronously on the main thread inside `ExtractView.tsx`. The 150 × 150 cap prevents a much worse result, but a 170 ms task is still enough to freeze input and animation on a constrained device.
 
 ### Motion preference
 
-The application contains roughly 100 animation, transition, spring, and layout-animation sites. There is no `prefers-reduced-motion` CSS rule, Framer `MotionConfig reducedMotion="user"`, or equivalent hook.
-
-This is both an accessibility issue and a low-power issue. A user asking the operating system for less motion should not pay for repeated spring layout work.
+Completed in A-11. The application uses `MotionConfig reducedMotion="user"`, a
+shared preference hook, CSS reduction utilities, and immediate paths for palette
+layout, CVD changes, panels, overlays, and dialogs. Theme transitions use a brief
+non-spatial fade in reduced-motion mode. Hook regressions and manual review cover
+preference changes while transitions are active.
 
 ### Offline behavior
 
@@ -180,22 +190,22 @@ Local processing and local storage are working as intended, but they do not make
 
 ### P0 — reduce cold-start JavaScript
 
-- [ ] Dynamically import and conditionally mount `DocsOverlay`.
-- [ ] Dynamically import `PalettePreviewOverlay`; keep Recharts and its D3 stack out of the initial chunk.
+- [x] Dynamically import and conditionally mount `DocsOverlay`.
+- [x] Dynamically import `PalettePreviewOverlay`; keep Recharts and its D3 stack out of the initial chunk.
 - [ ] Split gradient preview/export, image export, extraction, and infrequently opened save/open dialogs.
 - [ ] Defer the full color-name database or move lookup into a worker-loaded chunk. Do not precompute roughly 4,000 Oklab entries before an empty palette needs a name.
-- [ ] Confirm the main chunk shrinks through actual dynamic imports. A manual Rollup chunk alone does not help if startup still requests it.
+- [x] Confirm the main chunk shrinks through actual dynamic imports. A manual Rollup chunk alone does not help if startup still requests it.
 
 Target: at most 175 KB gzip for initial JavaScript and 275 KB for the complete initial app transfer.
 
 ### P0 — implement reliable offline start
 
-- [ ] Add a versioned service worker scoped to `/color-palette/`.
+- [ ] Add a versioned service worker scoped to `/`.
 - [ ] Precache the HTML shell, hashed core JavaScript/CSS, favicon, and core fonts.
 - [ ] Use a navigation fallback for the SPA and remove old caches during activation.
 - [ ] Decide and document the update behavior so a stale cache cannot silently pin users to a broken build.
 - [ ] Add automated cold-offline and warm-offline Helium/Chromium tests.
-- [ ] Remove or narrow the current “works offline” copy until both tests pass.
+- [x] Remove or narrow the current “works offline” copy until both tests pass.
 
 ### P1 — show useful content before React starts
 
@@ -209,7 +219,7 @@ Target on the poor-network profile: useful shell content within 1.5 seconds and 
 
 - [ ] Decode share-link colors before the first palette render instead of replacing the empty palette in an effect.
 - [ ] Disable initial layout springs for the first hydrated palette.
-- [ ] Do not mount the documentation tree while it is closed.
+- [x] Do not mount the documentation tree while it is closed.
 - [ ] Reconsider expanding the 159-node keyboard reference before the first paint; preserve onboarding without making it part of the critical render.
 - [ ] Add metric-adjusted font fallbacks or use `font-display: optional` where a late font swap is not worth a shift.
 
@@ -217,16 +227,16 @@ Targets: CLS below 0.05 and fewer than 700 elements in the initial populated doc
 
 ### P1 — respect reduced motion and low-power rendering
 
-- [ ] Wrap Framer Motion in `MotionConfig reducedMotion="user"`.
-- [ ] Add a `prefers-reduced-motion: reduce` rule for CSS transitions and animations.
-- [ ] Replace layout springs with immediate state changes when reduced motion is active.
-- [ ] Test add, delete, reroll, view switching, docs, and dialogs with reduced motion enabled.
+- [x] Wrap Framer Motion in `MotionConfig reducedMotion="user"`.
+- [x] Add a `prefers-reduced-motion: reduce` rule for CSS transitions and animations.
+- [x] Replace layout springs with immediate state changes when reduced motion is active.
+- [x] Test add, delete, reroll, view switching, docs, and dialogs with reduced motion enabled.
 
 ### P1 — move image extraction off the main thread
 
-- [ ] Extract the quantization code from `ExtractView.tsx` into a tested module.
+- [x] Extract the quantization code from `ExtractView.tsx` into a tested module.
 - [ ] Run sampling and k-means in a Web Worker; use transferable pixel buffers.
-- [ ] Deduplicate centroids and stop requesting more clusters than useful distinct colors.
+- [x] Deduplicate centroids and stop requesting more clusters than useful distinct colors.
 - [ ] Keep progress, cancellation, image-load failure, and worker failure accessible.
 
 Target: no extraction task longer than 50 ms on the 6× CPU profile.
@@ -254,11 +264,13 @@ Use a small gzip-size script for the deterministic bundle budget. Use Lighthouse
 
 ## Recommended order
 
-1. Split preview/Recharts and docs; conditionally mount closed surfaces.
+1. Split remaining optional surfaces and defer or worker-load color naming.
 2. Add the inline app shell and initialize share links before first render.
-3. Add reduced-motion behavior and fix initial palette layout shift.
+3. Fix initial palette layout shift and defer the eager keyboard reference.
 4. Implement and test the service-worker app shell.
-5. Extract image quantization into a worker and activate its stale tests.
+5. Move the tested image quantizer into a worker.
 6. Add CI budgets, then tune fonts and CDN caching.
 
-Do not start by shaving a few kilobytes from CSS. CSS is 3% of the transfer and 86% of its rule bytes are used on the populated initial screen. The single JavaScript chunk, blank app shell, offline failure, and main-thread extraction are the work that materially affects constrained users.
+Do not start by shaving a few kilobytes from CSS. The remaining startup graph,
+blank app shell, layout instability, offline failure, and main-thread extraction
+are the work that materially affects constrained users.

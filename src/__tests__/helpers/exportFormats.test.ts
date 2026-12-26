@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { exportPalette } from '@/helpers/exportFormats'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { downloadFile, exportPalette } from '@/helpers/exportFormats'
 
 const COLORS = ['#ff5733', '#3498db', '#2ecc71']
 
@@ -162,5 +162,33 @@ describe('exportPalette - procreate', () => {
     const bytes = new Uint8Array(buffer, 0, 4)
     expect(bytes[0]).toBe(0x50)  // P
     expect(bytes[1]).toBe(0x4B)  // K
+  })
+})
+
+describe('downloadFile', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['palette.css', 'body { color: red }', 'text/plain'],
+    ['palette.ase', new Blob(['ASEF'], { type: 'application/octet-stream' }), 'application/octet-stream'],
+  ] as const)('downloads %s and releases the temporary URL', async (filename, content, type) => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>().mockReturnValue('blob:palette')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    downloadFile(content, filename)
+
+    expect(click).toHaveBeenCalledOnce()
+    const link = click.mock.contexts[0]
+    expect(link).toMatchObject({ download: filename, href: 'blob:palette', isConnected: false })
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:palette')
+    const downloaded = createObjectURL.mock.calls[0][0]
+    expect(downloaded.type).toBe(type)
+    if (typeof content === 'string') expect(await downloaded.text()).toBe(content)
+    else expect(downloaded).toBe(content)
   })
 })

@@ -6,13 +6,13 @@
     <link rel="canonical" href="https://paletteport.app/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PalettePort</title>
-    <meta name="description" content="The free, unlimited color palette generator for designers and developers. Generate, extract, preview, and export beautiful palettes. No sign-up, no limits." />
+    <meta name="description" content="Generate palettes of up to 10 colors, extract colors from images, check contrast, and export for free. Save in your browser without an account." />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://paletteport.app/" />
     <meta property="og:title" content="PalettePort — Color Palette Generator" />
-    <meta property="og:description" content="The free, unlimited color palette generator. Generate, extract, preview, and export beautiful palettes. No sign-up, no limits." />
+    <meta property="og:description" content="Generate palettes of up to 10 colors, extract colors from images, check contrast, and export for free. Save in your browser without an account." />
     <meta property="og:image" content="https://paletteport.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -20,13 +20,16 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="PalettePort — Color Palette Generator" />
-    <meta name="twitter:description" content="The free, unlimited color palette generator. Generate, extract, preview, and export beautiful palettes." />
+    <meta name="twitter:description" content="Generate palettes of up to 10 colors, extract colors from images, check contrast, and export for free. Save in your browser without an account." />
     <meta name="twitter:image" content="https://paletteport.app/og-image.png" />
     <script>
       // Prevent flash of wrong theme/CVD - runs before body renders
       (function() {
+        function preference(key) {
+          try { return localStorage.getItem(key) } catch { return null }
+        }
         // Theme
-        var theme = localStorage.getItem('color-palette:theme');
+        var theme = preference('color-palette:theme');
         if (!theme) {
           if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
             theme = 'dark';
@@ -45,7 +48,7 @@
         // Note: We only set the data attribute here for state tracking.
         // The actual filter is applied by React to the wrapper element
         // to ensure consistent rendering across all browsers.
-        var cvd = localStorage.getItem('color-palette:cvd');
+        var cvd = preference('color-palette:cvd');
         if (cvd && cvd !== 'normal') {
           document.documentElement.setAttribute('data-cvd', cvd);
         }
@@ -53,7 +56,11 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main role="status" style="padding:2rem;text-align:center;font:1rem monospace;color:#555">
+        <strong style="display:inline-block;padding:1rem;background:#fafafa;border-radius:.5rem">paletteport · loading workspace…</strong>
+      </main>
+    </div>
     
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,3 +1,5 @@
+import { autoAssignUIRoles, autoAssignTitleRoles, buildThemeVars, type RoleIndices, type UIRoles, type UIColors } from '@/helpers/paletteVisualization'
+import { preferences } from '@/helpers/preferences'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { X, LayoutDashboard, Users, BarChart3, Settings } from 'lucide-react'
@@ -49,39 +51,6 @@ const FONTS = [
 
 type FontId = typeof FONTS[number]['id']
 
-type RoleIndices = { bg: number; heading: number; accent: number }
-
-function autoAssignTitleRoles(palette: string[]): RoleIndices {
-  const n = palette.length
-  if (n === 0) return { bg: 0, heading: 0, accent: 0 }
-  const items = palette.map((hex, i) => ({ i, lum: hexLuminance(hex), sat: hexSaturation(hex) }))
-
-  // bg: darkest if palette leans dark, lightest if palette leans light
-  const avgLum = items.reduce((s, c) => s + c.lum, 0) / items.length
-  const bgItem = avgLum <= 0.5
-    ? items.reduce((best, c) => c.lum < best.lum ? c : best)   // darkest
-    : items.reduce((best, c) => c.lum > best.lum ? c : best)   // lightest
-  const bg = bgItem.i
-
-  // heading: best WCAG contrast vs bg from remaining colors
-  const bgLum = bgItem.lum
-  const rest = items.filter(c => c.i !== bg)
-  const contrast = (lA: number, lB: number) =>
-    (Math.max(lA, lB) + 0.05) / (Math.min(lA, lB) + 0.05)
-  const headingItem = rest.length > 0
-    ? rest.reduce((best, c) => contrast(bgLum, c.lum) > contrast(bgLum, best.lum) ? c : best)
-    : bgItem
-  const heading = headingItem.i
-
-  // accent: most saturated remaining color; fall back to most saturated overall
-  const rest2 = items.filter(c => c.i !== bg && c.i !== heading)
-  const accent = (rest2.length > 0 ? rest2 : items)
-    .reduce((best, c) => c.sat > best.sat ? c : best).i
-
-  return { bg, heading, accent }
-}
-
-
 // ---------------------------------------------------------------------------
 // Mosaic Mode — color bars
 // ---------------------------------------------------------------------------
@@ -101,87 +70,9 @@ function MosaicPlaceholder({ palette }: { palette: string[] }) {
 // UI Elements Mode — role editor sidebar + component preview grid
 // ---------------------------------------------------------------------------
 
-type UIRoles = {
-  background:  number
-  foreground:  number
-  card:        number
-  primary:     number
-  accent:      number
-  border:      number
-  muted:       number
-  destructive: number
-}
-
-type UIColors = Record<keyof UIRoles, string>
-
 const UI_ROLE_LABELS: (keyof UIRoles)[] = [
   'background', 'foreground', 'card', 'primary', 'accent', 'border', 'muted', 'destructive',
 ]
-
-function hexLuminance(hex: string): number {
-  const r = parseInt(hex.slice(1, 3), 16) / 255
-  const g = parseInt(hex.slice(3, 5), 16) / 255
-  const b = parseInt(hex.slice(5, 7), 16) / 255
-  const lin = (c: number) => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-}
-
-function hexSaturation(hex: string): number {
-  const r = parseInt(hex.slice(1, 3), 16) / 255
-  const g = parseInt(hex.slice(3, 5), 16) / 255
-  const b = parseInt(hex.slice(5, 7), 16) / 255
-  const max = Math.max(r, g, b), min = Math.min(r, g, b)
-  const l = (max + min) / 2
-  if (max === min) return 0
-  const d = max - min
-  return l > 0.5 ? d / (2 - max - min) : d / (max + min)
-}
-
-function autoAssignUIRoles(palette: string[]): UIRoles {
-  if (palette.length === 0) {
-    const z = 0
-    return { background: z, foreground: z, card: z, primary: z, accent: z, border: z, muted: z, destructive: z }
-  }
-  const items = palette.map((hex, i) => ({ i, lum: hexLuminance(hex), sat: hexSaturation(hex) }))
-  const byLum = [...items].sort((a, b) => b.lum - a.lum)
-  const bySat = [...items].sort((a, b) => b.sat - a.sat)
-  const n = byLum.length
-  return {
-    background:  byLum[0].i,
-    foreground:  byLum[n - 1].i,
-    card:        byLum[Math.min(1, n - 1)].i,
-    primary:     bySat[0].i,
-    accent:      bySat[Math.min(1, n - 1)].i,
-    border:      byLum[Math.floor(n / 2)].i,
-    muted:       byLum[Math.max(n - 2, 0)].i,
-    destructive: bySat[Math.min(2, n - 1)].i,
-  }
-}
-
-
-function buildThemeVars(colors: UIColors): React.CSSProperties {
-  const fgOn = (hex: string) => hexLuminance(hex) > 0.35 ? '#000000' : '#ffffff'
-  return {
-    '--background':           colors.background,
-    '--foreground':           colors.foreground,
-    '--card':                 colors.card,
-    '--card-foreground':      colors.foreground,
-    '--popover':              colors.card,
-    '--popover-foreground':   colors.foreground,
-    '--primary':              colors.primary,
-    '--primary-foreground':   fgOn(colors.primary),
-    '--secondary':            colors.card,
-    '--secondary-foreground': colors.foreground,
-    '--muted':                colors.card,
-    '--muted-foreground':     colors.muted,
-    '--accent':               colors.accent,
-    '--accent-foreground':    fgOn(colors.accent),
-    '--border':               colors.border,
-    '--input':                colors.border,
-    '--ring':                 colors.primary,
-    '--destructive':          colors.destructive,
-  } as React.CSSProperties
-}
 
 const NAV_ITEMS = [
   { label: 'dashboard', Icon: LayoutDashboard },
@@ -381,21 +272,21 @@ function UIElementsMode({ palette, roles, colors, onRolesChange }: {
 }) {
   const [copied, setCopied] = useState(false)
   const [fontId, setFontId] = useState<FontId>(
-    () => (localStorage.getItem(FONT_KEY) as FontId | null) ?? 'system'
+    () => (preferences.getItem(FONT_KEY) as FontId | null) ?? 'system'
   )
   const [radius, setRadius] = useState<number>(
-    () => parseFloat(localStorage.getItem(RADIUS_KEY) ?? '0.5')
+    () => parseFloat(preferences.getItem(RADIUS_KEY) ?? '0.5')
   )
   const [fontReady, setFontReady] = useState(true)
 
   // Persist font selection
   useEffect(() => {
-    localStorage.setItem(FONT_KEY, fontId)
+    preferences.setItem(FONT_KEY, fontId)
   }, [fontId])
 
   // Persist radius
   useEffect(() => {
-    localStorage.setItem(RADIUS_KEY, String(radius))
+    preferences.setItem(RADIUS_KEY, String(radius))
   }, [radius])
 
   // Fade the preview in after the selected self-hosted font is ready.
@@ -457,6 +348,7 @@ function UIElementsMode({ palette, roles, colors, onRolesChange }: {
             <button
               key={font.id}
               type="button"
+              aria-pressed={fontId === font.id}
               onClick={() => setFontId(font.id)}
               className={[
                 'font-mono text-xs px-2 py-1 rounded transition-colors lowercase',
@@ -507,16 +399,19 @@ function UIElementsMode({ palette, roles, colors, onRolesChange }: {
 // ---------------------------------------------------------------------------
 
 function EditableText({
+  label,
   value,
   onChange,
   className,
   style,
 }: {
+  label: string
   value: string
   onChange: (v: string) => void
   className: string
   style: React.CSSProperties
 }) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -528,22 +423,31 @@ function EditableText({
     return (
       <input
         ref={inputRef}
+        aria-label={label}
         value={value}
         onChange={e => onChange(e.target.value)}
         onBlur={() => setEditing(false)}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') setEditing(false) }}
+        onKeyDown={event => {
+          if (event.key !== 'Enter' && event.key !== 'Escape') return
+          event.stopPropagation()
+          setEditing(false)
+          requestAnimationFrame(() => buttonRef.current?.focus())
+        }}
         onClick={e => e.stopPropagation()}
-        className={className + ' bg-transparent border-none outline-none caret-current text-center w-full'}
+        className={className + ' preview-title-control bg-transparent border-none caret-current text-left w-full'}
         style={style}
       />
     )
   }
 
   return (
-    <span
+    <button
+      type="button"
+      ref={buttonRef}
+      aria-label={`edit ${label} ${value}`}
       className={[
         className,
-        'cursor-text relative',
+        'preview-title-control cursor-text relative text-left',
         'after:content-["_✎"] after:text-[0.3em] after:opacity-0 after:transition-opacity hover:after:opacity-100',
         'border-b-2 border-dashed border-transparent hover:border-current/60 transition-colors',
       ].join(' ')}
@@ -551,7 +455,7 @@ function EditableText({
       onClick={e => { e.stopPropagation(); setEditing(true) }}
     >
       {value}
-    </span>
+    </button>
   )
 }
 
@@ -590,9 +494,21 @@ function RoleSwatchPicker({
   const selectedColor = palette[selectedIndex] ?? '#888'
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      onKeyDown={event => {
+        if (open && event.key === 'Escape') {
+          event.stopPropagation()
+          setOpen(false)
+          containerRef.current?.querySelector('button')?.focus()
+        }
+      }}
+    >
       <button
         type="button"
+        aria-expanded={open}
+        aria-label={`${label} color ${selectedColor}`}
         onClick={() => setOpen(v => !v)}
         className={[
           'flex items-center gap-1.5 px-2 py-1 rounded-md transition-colors',
@@ -620,7 +536,12 @@ function RoleSwatchPicker({
               <button
                 key={i}
                 type="button"
-                onClick={() => { onSelect(i); setOpen(false) }}
+                aria-pressed={i === selectedIndex}
+                onClick={() => {
+                  onSelect(i)
+                  setOpen(false)
+                  containerRef.current?.querySelector('button')?.focus()
+                }}
                 className={[
                   'size-6 rounded transition-all duration-100 reduced-motion-instant reduced-motion-no-transform',
                   i === selectedIndex
@@ -653,10 +574,10 @@ type TitleLayoutProps = {
 function TitleHero({ heading, subtitle, onHeadingChange, onSubtitleChange, colors }: TitleLayoutProps) {
   return (
     <div className="w-full h-full flex flex-col justify-center gap-6 px-20 py-16" style={{ backgroundColor: colors.bg }}>
-      <EditableText value={heading} onChange={onHeadingChange}
+      <EditableText label="headline" value={heading} onChange={onHeadingChange}
         className="font-mono text-8xl font-bold tracking-tight leading-none"
         style={{ color: colors.heading }} />
-      <EditableText value={subtitle} onChange={onSubtitleChange}
+      <EditableText label="subtitle" value={subtitle} onChange={onSubtitleChange}
         className="font-mono text-2xl tracking-[0.2em] uppercase"
         style={{ color: colors.accent }} />
       <p className="font-mono text-base leading-relaxed max-w-lg"
@@ -698,12 +619,12 @@ function TitleEditorial({ heading, subtitle, onHeadingChange, onSubtitleChange, 
         </span>
 
         {/* Headline */}
-        <EditableText value={heading} onChange={onHeadingChange}
+        <EditableText label="headline" value={heading} onChange={onHeadingChange}
           className="font-mono text-6xl font-bold leading-tight shrink-0"
           style={{ color: colors.heading }} />
 
         {/* Deck */}
-        <EditableText value={subtitle} onChange={onSubtitleChange}
+        <EditableText label="subtitle" value={subtitle} onChange={onSubtitleChange}
           className="font-mono text-xl leading-relaxed max-w-2xl shrink-0"
           style={{ color: colors.accent }} />
 
@@ -744,14 +665,14 @@ function TitlePoster({ heading, subtitle, onHeadingChange, onSubtitleChange, col
     <div className="w-full h-full flex flex-col" style={{ backgroundColor: colors.bg }}>
       {/* Main display area */}
       <div className="flex-1 flex items-center pl-16 pr-8 overflow-hidden">
-        <EditableText value={heading} onChange={onHeadingChange}
+        <EditableText label="headline" value={heading} onChange={onHeadingChange}
           className="font-mono font-black leading-none w-full"
           style={{ color: colors.heading, fontSize: 'clamp(5rem, 18vw, 16rem)' }} />
       </div>
       {/* Bottom accent strip */}
       <div className="shrink-0 flex items-center justify-between px-8 py-5"
         style={{ backgroundColor: colors.accent }}>
-        <EditableText value={subtitle} onChange={onSubtitleChange}
+        <EditableText label="subtitle" value={subtitle} onChange={onSubtitleChange}
           className="font-mono text-xl font-semibold tracking-widest uppercase"
           style={{ color: colors.bg }} />
         <p className="font-mono text-xs tracking-wider" style={{ color: colors.bg, opacity: 0.75 }}>
@@ -770,17 +691,17 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
   const prefersReducedMotion = usePrefersReducedMotion()
   const overlayRef = useModalOverlayFocus({ onClose })
   const [mode, setMode] = useState<PreviewMode>(
-    () => (localStorage.getItem(MODE_KEY) as PreviewMode | null) ?? 'mosaic'
+    () => (preferences.getItem(MODE_KEY) as PreviewMode | null) ?? 'mosaic'
   )
   const [titleLayout, setTitleLayout] = useState<TitleLayout>(() => {
-    const stored = localStorage.getItem(LAYOUT_KEY)
+    const stored = preferences.getItem(LAYOUT_KEY)
     return (stored === 'hero' || stored === 'editorial' || stored === 'poster') ? stored : 'hero'
   })
   const [heading, setHeading] = useState(
-    () => localStorage.getItem(TEXT_KEY + ':heading') ?? 'palette'
+    () => preferences.getItem(TEXT_KEY + ':heading') ?? 'palette'
   )
   const [subtitle, setSubtitle] = useState(
-    () => localStorage.getItem(TEXT_KEY + ':subtitle') ?? 'color system'
+    () => preferences.getItem(TEXT_KEY + ':subtitle') ?? 'color system'
   )
 
   // Title mode role indices — always fresh on mount, no cache
@@ -788,8 +709,8 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
 
   // Clean up stale localStorage keys left by older code versions
   useEffect(() => {
-    localStorage.removeItem('color-palette:preview-title-roles')
-    localStorage.removeItem('color-palette:preview-ui-roles')
+    preferences.removeItem('color-palette:preview-title-roles')
+    preferences.removeItem('color-palette:preview-ui-roles')
   }, [])
 
   // Re-assign when palette changes by more than 1 color while overlay is open
@@ -807,19 +728,19 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
   const [uiRoles, setUIRoles] = useState<UIRoles>(() => autoAssignUIRoles(palette))
 
   useEffect(() => {
-    localStorage.setItem(TEXT_KEY + ':heading', heading)
+    preferences.setItem(TEXT_KEY + ':heading', heading)
   }, [heading])
 
   useEffect(() => {
-    localStorage.setItem(TEXT_KEY + ':subtitle', subtitle)
+    preferences.setItem(TEXT_KEY + ':subtitle', subtitle)
   }, [subtitle])
 
   useEffect(() => {
-    localStorage.setItem(LAYOUT_KEY, titleLayout)
+    preferences.setItem(LAYOUT_KEY, titleLayout)
   }, [titleLayout])
 
   useEffect(() => {
-    localStorage.setItem(MODE_KEY, mode)
+    preferences.setItem(MODE_KEY, mode)
   }, [mode])
 
   const setRole = useCallback((key: keyof RoleIndices, index: number) => {
@@ -854,6 +775,7 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
     <motion.div
       ref={overlayRef}
       role="dialog"
+      data-preview-overlay=""
       aria-modal="true"
       aria-label="palette preview"
       tabIndex={-1}
@@ -875,6 +797,7 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
                 key={m.id}
                 variant={mode === m.id ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={mode === m.id}
                 onClick={() => setMode(m.id)}
                 className="lowercase font-mono"
               >
@@ -895,6 +818,7 @@ export default function PalettePreviewOverlay({ palette, onClose }: PalettePrevi
                     key={l.id}
                     variant={titleLayout === l.id ? 'default' : 'outline'}
                     size="sm"
+                    aria-pressed={titleLayout === l.id}
                     onClick={() => setTitleLayout(l.id)}
                     className="lowercase font-mono"
                   >

@@ -130,6 +130,7 @@ export default function GradientView({
           <button
             type="button"
             key={label}
+            aria-pressed={previewRatio === ratio}
             onClick={() => onPreviewRatioChange(ratio)}
             className={[
               'font-mono text-[10px] transition-colors lowercase',
@@ -159,6 +160,7 @@ export default function GradientView({
       <div className="relative">
         <GradientStopBar
           stops={stops}
+          canAdd={paletteEntries.length > 0}
           selectedStopId={selectedStopId}
           onAddStop={handleAddStop}
           onMoveStop={moveStop}

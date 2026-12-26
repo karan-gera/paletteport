@@ -54,3 +54,35 @@ describe('usePresetControl', () => {
     expect(onApplyPalette).toHaveBeenCalledOnce()
   })
 })
+
+describe('preset cycling', () => {
+  it.each([
+    { current: ['#000000', '#ffffff'], active: null, next: 'pastel' },
+    { current: ['#333333', '#777777'], active: 'monochrome', next: 'warm' },
+    { current: ['#806666', '#668080'], active: 'muted', next: 'pastel' },
+  ])('asks before cycling from $current to $next with locks', ({ current, active, next }) => {
+    const onApplyPalette = vi.fn()
+    const onNeedsConfirmation = vi.fn()
+    const { result } = renderHook(() => usePresetControl({
+      current, lockedStates: [true, false], onApplyPalette, onNeedsConfirmation,
+    }))
+    expect(result.current.activePresetId).toBe(active)
+    act(() => result.current.cyclePreset())
+    expect(onNeedsConfirmation).toHaveBeenCalledExactlyOnceWith(next)
+    expect(onApplyPalette).not.toHaveBeenCalled()
+  })
+
+  it('ignores unknown presets and inactive rerolls, then applies an unlocked selection', () => {
+    const onApplyPalette = vi.fn()
+    const onNeedsConfirmation = vi.fn()
+    const { result } = renderHook(() => usePresetControl({
+      current: undefined, lockedStates: [], onApplyPalette, onNeedsConfirmation,
+    }))
+    act(() => result.current.rerollPreset())
+    act(() => result.current.applyPreset('unknown'))
+    expect(onApplyPalette).not.toHaveBeenCalled()
+    act(() => result.current.handlePresetSelect('neon'))
+    expect(onApplyPalette).toHaveBeenCalledOnce()
+    expect(onNeedsConfirmation).not.toHaveBeenCalled()
+  })
+})

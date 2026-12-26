@@ -14,6 +14,7 @@ export default function GradientPreviewOverlay({ onClose }: GradientPreviewOverl
     <motion.div
       ref={overlayRef}
       role="dialog"
+      data-preview-overlay=""
       aria-modal="true"
       aria-label="gradient preview"
       tabIndex={-1}

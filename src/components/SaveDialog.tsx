@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import DialogKeyboardHints from './DialogKeyboardHints'
 import TagPillInput from './TagPillInput'
 import type { PaletteCollection } from '@/helpers/storage'
-import { saveCollection } from '@/helpers/storage'
+import { getLibraryIssue, saveCollection } from '@/helpers/storage'
 
 type SaveDialogProps = {
   defaultName?: string
@@ -30,6 +30,8 @@ const HINTS = [
 ]
 
 export default function SaveDialog({ defaultName, existingTags, collections, onCancel, onSave, onCollectionsUpdated }: SaveDialogProps) {
+  const [issue, setIssue] = useState(getLibraryIssue)
+  const [error, setError] = useState('')
   const [nameValue, setNameValue] = useState(defaultName ?? '')
   const [tags, setTags] = useState<string[]>([])
   const [collection, setCollection] = useState<string>('')
@@ -37,13 +39,37 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
   const [newCollectionName, setNewCollectionName] = useState('')
 
   const handleSave = useCallback(() => {
-    onSave(nameValue || undefined, tags.length > 0 ? tags : undefined, collection || undefined)
-  }, [nameValue, tags, collection, onSave])
+    if (creatingCollection) return
+    try {
+      onSave(nameValue || undefined, tags.length > 0 ? tags : undefined, collection || undefined)
+    } catch {
+      setIssue(getLibraryIssue())
+      setError('palette not saved. check browser storage and try again.')
+    }
+  }, [nameValue, tags, collection, creatingCollection, onSave])
+
+  const createCollection = () => {
+    const name = newCollectionName.trim()
+    if (name) {
+      try {
+        if (saveCollection(name)) onCollectionsUpdated()
+        setCollection(name)
+        setError('')
+      } catch {
+        setIssue(getLibraryIssue())
+        setError('collection not saved. check browser storage and try again.')
+        return
+      }
+    }
+    setCreatingCollection(false)
+    setNewCollectionName('')
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Only submit on Enter if focus is NOT inside the tag input
       const active = document.activeElement
+      if (active instanceof HTMLButtonElement || active instanceof HTMLSelectElement) return
       const isTagInput = active?.closest('[data-tag-pill-input]')
       if (e.key === 'Enter' && !e.shiftKey && !isTagInput) {
         e.preventDefault()
@@ -57,13 +83,19 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-mono lowercase">save palette</DialogTitle>
           <DialogDescription className="sr-only">
             name and organize this palette before saving it.
           </DialogDescription>
         </DialogHeader>
+        {issue && issue.area !== 'blocked' && (
+          <p role="alert" className="text-sm font-mono">
+            unreadable {issue.area}. close this dialog and choose open to back up and recover your library.
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
         <div className="grid gap-4 py-2">
           <div className="grid gap-2">
             <label htmlFor="save-palette-name" className="text-sm font-mono lowercase">name</label>
@@ -124,16 +156,7 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
                     if (e.key === 'Enter') {
                       e.preventDefault()
                       e.stopPropagation()
-                      const name = newCollectionName.trim()
-                      if (name) {
-                        const result = saveCollection(name)
-                        if (result) {
-                          onCollectionsUpdated()
-                          setCollection(name)
-                        }
-                      }
-                      setCreatingCollection(false)
-                      setNewCollectionName('')
+                      createCollection()
                     }
                     if (e.key === 'Escape') {
                       e.stopPropagation()
@@ -141,18 +164,7 @@ export default function SaveDialog({ defaultName, existingTags, collections, onC
                       setNewCollectionName('')
                     }
                   }}
-                  onBlur={() => {
-                    const name = newCollectionName.trim()
-                    if (name) {
-                      const result = saveCollection(name)
-                      if (result) {
-                        onCollectionsUpdated()
-                        setCollection(name)
-                      }
-                    }
-                    setCreatingCollection(false)
-                    setNewCollectionName('')
-                  }}
+                  onBlur={createCollection}
                   placeholder="collection name"
                   className="font-mono text-sm h-9"
                   autoFocus

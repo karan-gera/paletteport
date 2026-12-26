@@ -12,7 +12,7 @@ type MobileInterstitialProps = {
 
 export default function MobileInterstitial({ children }: MobileInterstitialProps) {
   const [proceeded, setProceeded] = useState<boolean>(() => {
-    return sessionStorage.getItem(SESSION_KEY) === '1'
+    try { return sessionStorage.getItem(SESSION_KEY) === '1' } catch { return false }
   })
 
   if (!isMobileDevice() || proceeded) {
@@ -20,7 +20,7 @@ export default function MobileInterstitial({ children }: MobileInterstitialProps
   }
 
   function handleProceed() {
-    sessionStorage.setItem(SESSION_KEY, '1')
+    try { sessionStorage.setItem(SESSION_KEY, '1') } catch { /* keep the in-memory choice */ }
     setProceeded(true)
   }
 

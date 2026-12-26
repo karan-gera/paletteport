@@ -516,3 +516,57 @@ describe('exportAllPalettes', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('storage failures', () => {
+  it('rejects a failed save and permits a retry', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('full', 'QuotaExceededError') })
+    expect(() => savePalette(['#112233'])).toThrow('could not save')
+    expect(getSavedPalettes()).toEqual([])
+    const saved = savePalette(['#112233'])
+    expect(getSavedPalettes()).toEqual([saved])
+    vi.restoreAllMocks()
+  })
+
+  it('rolls back collection changes when the palette write fails', () => {
+    const collection = saveCollection('initial')
+    const saved = savePalette(['#112233'], 'test', [], 'initial')
+    const write = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'color-palette:saved') throw new Error('quota')
+      write.call(this, key, value)
+    })
+    try {
+      expect(() => renameCollection('initial', 'changed')).toThrow()
+      expect(() => removeCollection('initial')).toThrow()
+      expect(getCollections()).toEqual([collection])
+      expect(getSavedPalettes()).toEqual([saved])
+    } finally { vi.restoreAllMocks() }
+  })
+
+  it('never overwrites a library that could not be read', () => {
+    const saved = savePalette(['#123456'])
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => { throw new Error('blocked') })
+    expect(() => savePalette(['#abcdef'])).toThrow('blocked')
+    expect(getSavedPalettes()).toEqual([saved])
+    vi.restoreAllMocks()
+  })
+})
+
+it.each(['edit', 'delete', 'import'])('keeps the library intact after a failed %s', operation => {
+  const original = savePalette(['#123456'], 'original')
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('quota') })
+  try {
+    expect(() => {
+      if (operation === 'edit') updatePalette(original.id, { name: 'changed' })
+      if (operation === 'delete') removePalette(original.id)
+      if (operation === 'import') mergePalettes([{...original, id:'new'}])
+    }).toThrow('could not save')
+    expect(getSavedPalettes()).toEqual([original])
+  } finally { write.mockRestore() }
+})
+
+it.each(['{}', '[null]', '{'])('preserves unreadable palette data %s for recovery', raw => {
+  localStorage.setItem('color-palette:saved', raw)
+  expect(() => savePalette(['#123456'])).toThrow()
+  expect(localStorage.getItem('color-palette:saved')).toBe(raw)
+})

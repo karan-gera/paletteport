@@ -11,6 +11,7 @@ const { version } = JSON.parse(
 // https://vite.dev/config/
 export default defineConfig({
   base: "/",
+  build: { minify: "terser", terserOptions: { compress: { passes: 2 } } },
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },

@@ -3,28 +3,28 @@
   src: url('/fonts/fragment-mono-v6-latin-regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Fragment Mono';
   src: url('/fonts/fragment-mono-v6-latin-italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'DM Serif Display';
   src: url('/fonts/dm-serif-display-v17-latin-regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'DM Serif Display';
   src: url('/fonts/dm-serif-display-v17-latin-italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* Self-hosted preview fonts. These are the Latin variable WOFF2 files distributed by
@@ -133,7 +133,7 @@
   --secondary: oklch(0.48 0 0);
   --secondary-foreground: oklch(1 0 0);
   --muted: oklch(0.48 0 0);
-  --muted-foreground: oklch(0.85 0 0);
+  --muted-foreground: oklch(0.99 0 0);
   --accent: oklch(0.48 0 0);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.65 0.22 25);
@@ -317,12 +317,6 @@
   transition: none;
 }
 
-/* Keep the functional height transition available, but do not let this fixed
-   background trail the body during a coordinated theme fade. */
-[data-theme-fading] .theme-background-surface {
-  transition-property: height;
-}
-
 [data-cvd="deuteranopia"] .cvd-color {
   filter: url(#cvd-deuteranopia);
 }
@@ -337,4 +331,37 @@
 
 [data-cvd="achromatopsia"] .cvd-color {
   filter: url(#cvd-achromatopsia);
+}
+
+/* These repeated swatch controls already have accessible labels. */
+[data-palette-control][data-tip] {
+  position: relative;
+}
+[data-palette-control][data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 50;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--background);
+  background: var(--foreground);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font: 12px var(--font-mono);
+}
+
+/* Keep keyboard focus distinct from hover, selection and arbitrary swatch colors. */
+:is(button, input, a[href], [role="slider"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+  transition-property: color, background-color, border-color, opacity, transform;
+}
+
+/* Title backgrounds come from the palette and can match either theme color. */
+[data-preview-overlay] .preview-title-control:focus-visible {
+  box-shadow: 0 0 0 2px black;
+  outline: 2px solid white;
+  outline-offset: 2px;
 }

@@ -11,6 +11,8 @@ type ColorPickerProps = {
 
 type ColorMode = 'hsl' | 'oklch'
 
+const channelNames = { h: 'hue', s: 'saturation', l: 'lightness', c: 'chroma' }
+
 const SLIDER_CLASS =
   '[&_[data-slot=slider-track]]:h-2.5 [&_[data-slot=slider-track]]:[background:var(--track-bg)] [&_[data-slot=slider-range]]:hidden'
 
@@ -87,6 +89,7 @@ export default function ColorPicker({ hex, fillChar, onChange }: ColorPickerProp
   return (
     <div className="flex flex-col gap-3">
       <ToggleGroup
+        aria-label="color model"
         type="single"
         value={mode}
         onValueChange={(v) => v && setMode(v as ColorMode)}
@@ -108,6 +111,8 @@ export default function ColorPicker({ hex, fillChar, onChange }: ColorPickerProp
             <div key={key} className="flex items-center gap-2">
               <span className="font-mono text-[10px] text-muted-foreground w-2 shrink-0">{label}</span>
               <Slider
+                aria-label={channelNames[key]}
+                aria-valuetext={`${value}${suffix}`}
                 value={[value]}
                 min={0}
                 max={max}
@@ -128,6 +133,8 @@ export default function ColorPicker({ hex, fillChar, onChange }: ColorPickerProp
             <div key={key} className="flex items-center gap-2">
               <span className="font-mono text-[10px] text-muted-foreground w-2 shrink-0">{label}</span>
               <Slider
+                aria-label={channelNames[key]}
+                aria-valuetext={`${value}${suffix}`}
                 value={[value]}
                 min={0}
                 max={max}

@@ -45,24 +45,21 @@ describe('useUIPanels', () => {
     expect(localStorage.getItem('color-palette:show-hints')).toBe('true')
   })
 
-  it('opens and closes contrast with immediate scrolling in reduced motion', () => {
+  it('scrolls to the top on close in reduced motion', () => {
     const { result } = renderHook(() => useUIPanels())
 
     act(() => result.current.toggleContrast())
     act(() => vi.runOnlyPendingTimers())
 
     expect(result.current.showContrast).toBe(true)
-    expect(window.scrollTo).toHaveBeenLastCalledWith({
-      top: document.body.scrollHeight,
-      behavior: 'instant',
-    })
+    expect(window.scrollTo).not.toHaveBeenCalled()
 
     act(() => result.current.toggleContrast())
     expect(result.current.showContrast).toBe(false)
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
   })
 
-  it('keeps the existing delayed smooth scroll without reduced motion', () => {
+  it('scrolls smoothly to the top on close without reduced motion', () => {
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: vi.fn(() => ({
@@ -74,16 +71,30 @@ describe('useUIPanels', () => {
     const { result } = renderHook(() => useUIPanels())
 
     act(() => result.current.toggleContrast())
-    act(() => vi.advanceTimersByTime(349))
+    act(() => vi.runOnlyPendingTimers())
     expect(window.scrollTo).not.toHaveBeenCalled()
-
-    act(() => vi.advanceTimersByTime(1))
-    expect(window.scrollTo).toHaveBeenLastCalledWith({
-      top: document.body.scrollHeight,
-      behavior: 'smooth',
-    })
 
     act(() => result.current.toggleContrast())
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
+  })
+
+  it('gives a replacement notification its own two seconds', () => {
+    const { result } = renderHook(() => useUIPanels())
+    act(() => result.current.setNotification('copied'))
+    act(() => vi.advanceTimersByTime(1500))
+    act(() => result.current.setNotification('saved'))
+    act(() => vi.advanceTimersByTime(500))
+    expect(result.current.notification).toBe('saved')
+    act(() => vi.advanceTimersByTime(1500))
+    expect(result.current.notification).toBeNull()
+  })
+
+  it('keeps docs closed on repeated dismissals', () => {
+    const { result } = renderHook(() => useUIPanels())
+    act(() => result.current.toggleDocs())
+    expect(result.current.showDocs).toBe(true)
+    act(() => result.current.closeDocs())
+    act(() => result.current.closeDocs())
+    expect(result.current.showDocs).toBe(false)
   })
 })

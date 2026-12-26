@@ -1,8 +1,8 @@
 # PalettePort ship audit
 
-Last reviewed: 2026-09-12
+Last reviewed: 2026-12-24
 Original audit baseline: `5f77c12`
-Implemented in PRs: `#1` accessibility, `#2` hook dependencies, `#3` local preview fonts, `#4` audit and research
+See [the local beta audit checklist](AUDIT_TODO.md) for current verification.
 
 This is the durable release-readiness record for the desktop application. Update the status boxes as work lands so questions such as “what is left from the audit?” can be answered from the repository rather than chat history.
 
@@ -11,7 +11,8 @@ The active release gates are maintained in [`TODO.md`](TODO.md), with a filterab
 
 ## Current release assessment
 
-The desktop product is feature-complete enough for a v1, and the deployed core workflows function. It still needs a focused release-hardening cycle before being treated as launch-ready. Mobile work is explicitly deferred.
+The desktop product is in public alpha and its deployed core workflows function.
+Alpha verification is complete. The landing page was removed. Competitive claims are tracked under B-11. Local beta fixes are recorded in the checklist above.
 
 Mobile UI and responsive redesign are excluded from this audit and deferred until after the desktop release. This document intentionally does not track machine-local branch or stash locations.
 
@@ -28,7 +29,7 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
   - [x] Remove duplicate CVD SVG filter IDs.
 - [x] Remove the five Google Fonts runtime requests from `PalettePreviewOverlay.tsx`. Official Latin variable WOFF2 files and their OFL licenses are now self-hosted under `public/fonts/preview`.
 - [x] Either add and test an offline boot/cache strategy or replace the broad “works offline” claim with the narrower, verified “runs in your browser” / local-first language.
-- [ ] Add an actual MIT `LICENSE` file and reconcile package version `0.0.0` with the in-app changelog version.
+- [x] Add an actual MIT `LICENSE` file and reconcile package and in-app versions. The local candidate is `0.24.0-alpha.1`.
 - [x] Triage and patch dependency findings. The 2026-09-12 recheck found 20
       findings (3 critical, 12 high, 4 moderate, and 1 low), including 6 high
       findings in `npm audit --omit=dev`. Vite was updated within major 7,
@@ -37,34 +38,35 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
       audit commands now report zero findings; no advisories are accepted or
       deferred.
 - [x] Make deployment depend on build, zero-unexpected-warning lint, and tests. Pull requests run the same quality gate before merge.
-- [ ] Decide whether v1 ships at the existing GitHub Pages URL or at `paletteport.com`. A custom-domain launch additionally requires DNS, `CNAME`, Vite base-path, canonical/OG URL, and landing-link changes.
+- [x] Stabilize the production address at `https://paletteport.app/`; DNS, `CNAME`, root deployment, canonical/Open Graph metadata, direct/share routes, and `www` redirection are verified.
 
 ## Documentation and product-claim fixes
 
 - [x] Correct the share-link example in `DocsOverlay.tsx`; implementation uses hyphen-separated colors, while the example uses commas.
-- [ ] Remove, source, or date-stamp the competitor matrix. Its Coolors `$99` claim and several plan/feature limits are stale. Current first-party research and replacement recommendations are preserved in `COMPETITOR_RESEARCH.md`. The `/landing/` comparison table was removed in #19; the re-audit moved from alpha (A-07) to beta as B-11 on 2026-10-05.
+- [ ] Recheck competitive claims before restoring the removed landing page (B-11).
 - [x] Correct remaining user-visible capitalization that violates the lowercase UI convention.
 - [x] Make the About-page feature-request and donation language point to real destinations or remove it.
 - [x] Rewrite `TODO.md` as an active alpha/beta/v1 roadmap. Release work now has stable task IDs and acceptance criteria; speculative product work is explicitly deferred. `RELEASE_ROADMAP.html` presents the same release gates and audit findings as a read-only engineering report.
 
 ## Tests and release hardening
 
-- [ ] Convert TODO tests for already-shipped color harmony, image extraction, collections, visualization, and session-history features into real tests. Only the four deferred gradient-type stubs are genuinely future work.
-  - Progress: color harmony is now covered by 14 active tests; its 17 stale TODO cases were removed.
-- [ ] Add coverage for `useKeyboardShortcuts`, storage/migrations, image extraction/export, collections, theme/dialog state, color editing, and palette-state hooks.
-  - Progress: keyboard shortcuts, storage/migrations, collection persistence, image export, theme, dialog, CVD, and core palette state now have direct coverage.
-- [ ] Raise critical helper coverage. The honest all-helper/hook baseline is now 81.70% statements and 76.03% branches; storage is 96.42% lines and image export is 99.18%. Image extraction remains untested, and several small hooks remain at 0%.
-- [ ] Add a desktop error boundary so a component failure cannot blank the entire application.
-- [ ] Lazy-load the largest optional surfaces, especially docs, preview/visualization, export, and extraction. Baseline production JavaScript was 1.318 MB minified / 384 KB gzip in one chunk.
-- [ ] Meet the constrained-device budgets in `PERFORMANCE_AUDIT.md`: ≤175 KB gzip initial JavaScript, ≤275 KB initial transfer, <2.5 s slow-4G LCP, <0.05 CLS, and a working offline reload.
-- [ ] Respect `prefers-reduced-motion` across Framer Motion and CSS transitions.
-- [ ] Move image sampling and k-means clustering off the main thread; the 6× CPU trace contained a 170 ms extraction task.
-- [ ] Pin or document the supported Node version to avoid local Node 24 versus CI Node 20 drift.
+- [x] Convert TODO tests for already-shipped collections, visualization, and session-history features into real tests. Only the four deferred gradient-type stubs are genuinely future work.
+  - Progress: color harmony and image extraction now have active regression coverage; the 38 stale TODO cases now have active replacements.
+- [ ] Add remaining coverage for color editing, preset control, swap mode, and other zero/low-coverage hooks.
+  - Keyboard shortcuts, storage/migrations, collection persistence, image extraction/export, theme, dialog, CVD, and core palette state have direct coverage.
+- [x] Raise overall helper and hook line coverage above 85%. Individual gaps remain in the testing backlog.
+- [x] Add a desktop error boundary so a component failure cannot blank the entire application.
+- [x] Lazy-load the remaining optional surfaces, especially gradient preview/export, image export, extraction, and save/open. Documentation and preview/Recharts are already split; the December local build is about 172 KB gzip.
+- [x] Meet the constrained-device budgets in `PERFORMANCE_AUDIT.md`: ≤175 KB gzip initial JavaScript, ≤275 KB initial transfer, <2.5 s slow-4G LCP, <0.05 CLS, and a working offline reload.
+- [x] Respect `prefers-reduced-motion` across Framer Motion and CSS transitions.
+- [x] Move image sampling and k-means clustering off the main thread; the 6× CPU trace contained a 170 ms extraction task.
+- [x] Pin Node 24.24.0 for local and CI runs.
 
 ## Verified working at audit time
 
 - [x] `npm run build` passed.
-- [x] `npm test` passed with 398 active tests; 4 deferred future tests and 50 stale TODO cases remained.
+- [x] `npm test` passed on 2026-09-13 with 506 active tests; 4 deferred future tests and 38 stale TODO cases remained.
+- [x] `npm run test:coverage` passed at 87.31% statements, 81.23% branches, 85.85% functions, and 88.17% lines.
 - [x] `npm run lint` exited successfully with only the accepted `CircleWipeOverlay.tsx` exception.
 - [x] Add, lock, reroll, relationship, history, save, open, and restore workflows worked in a clean browser session.
 - [x] Palette export, image-export configuration, gradient editing, and gradient-export surfaces rendered and operated.
@@ -84,9 +86,6 @@ Mobile UI and responsive redesign are excluded from this audit and deferred unti
 
 ## Recommended release order
 
-1. Freeze desktop feature scope and choose the production URL.
-2. Finish correctness, accessibility, privacy, and legal blockers.
-3. Patch dependencies and add deployment quality gates.
-4. Fill the highest-risk test gaps and perform a clean-browser regression pass.
-5. Address initial-load bundle cost and add failure containment.
-6. Ship desktop v1, then resume mobile UI work.
+1. Run the remaining compatibility and zoom matrix.
+2. Review alpha feedback and recheck external claims before reusing them.
+3. Finalize v1 metadata and complete the release matrix.

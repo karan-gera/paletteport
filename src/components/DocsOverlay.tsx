@@ -31,6 +31,21 @@ const TABS: { id: Tab; label: string }[] = [
 const CHANGELOG = [
   {
     version: __APP_VERSION__,
+    title: 'workspace reliability',
+    items: [
+      'shortcut groups wrap and palette controls stay reachable at higher desktop zoom',
+      'failed saves keep your draft open for retry',
+      'open offers a raw backup and confirmed reset for damaged library records',
+      'the workspace opens even when browser storage is unavailable',
+      'image extraction runs in a worker and can be cancelled',
+      'keyboard controls now reach gradient stops, image swatches and preview text',
+      'color editing keeps focus through picker, save and cancel actions',
+      'contrast results scroll into view after loading',
+      'after a successful online setup, the workspace can reopen offline',
+    ],
+  },
+  {
+    version: '0.23',
     title: 'accessibility & focus',
     items: [
       'screen readers announce recovery alerts and transient status messages',
@@ -269,10 +284,12 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'page', id: 'relationships', label: 'color relationships' },
   { type: 'page', id: 'presets', label: 'presets' },
   { type: 'section', label: 'storage' },
+  { type: 'page', id: 'offline', label: 'offline & recovery' },
   { type: 'page', id: 'save-open', label: 'save & open' },
   { type: 'page', id: 'collections', label: 'collections' },
   { type: 'page', id: 'tags', label: 'tags' },
   { type: 'page', id: 'backup', label: 'import / export palettes' },
+  { type: 'page', id: 'recovery', label: 'recover saved palettes' },
   { type: 'section', label: 'copy & share' },
   { type: 'page', id: 'copy-formats', label: 'copy formats' },
   { type: 'page', id: 'share', label: 'share via url' },
@@ -820,6 +837,9 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               in edit mode, a <Pipette className="size-3 inline" /> pipette appears on chromium. click to replace the color with a screen pick.
             </p>
             <p>
+              from the hex field, press <Kbd>shift</Kbd> + <Kbd>tab</Kbd> to reach the picker button. press <Kbd>enter</Kbd> to open it, then tab to a slider and adjust with the arrow keys. <Kbd>esc</Kbd> closes the picker.
+            </p>
+            <p>
               toolbar picker disabled at 10 colors.
             </p>
           </div>
@@ -1047,6 +1067,17 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
         </DocArticle>
       )
 
+    case 'offline':
+      return (
+        <DocArticle title={title}>
+          <p>open the app online and let it finish caching before going offline. clearing site data or running out of space can remove offline access.</p>
+          <p>preview fonts download when used. open a preview online first to cache its fonts for offline use. after an update you may need to do this again.</p>
+          <p>after an online update, close all paletteport tabs and reopen to use the new version.</p>
+          <p>if storage is unavailable, you can keep editing. export your work before leaving. if a save fails, your draft stays open while you free up space and try again.</p>
+          <p>image extraction runs locally. choose cancel to stop processing or choose a different image to start over.</p>
+        </DocArticle>
+      )
+
     case 'save-open':
       return (
         <DocArticle title={title}>
@@ -1066,7 +1097,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
           <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
             <h3 className="text-sm font-medium text-foreground lowercase">opening</h3>
             <p>
-              <Kbd>O</Kbd> shows saved palettes with names, timestamps, and swatches.
+              <Kbd>O</Kbd> shows saved palettes with names, timestamps, and swatches. press <Kbd>tab</Kbd> until the list has focus to use the shortcuts below.
             </p>
           </div>
 
@@ -1194,6 +1225,18 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             <p>
               tags are sorted alphabetically in the pill input. they're stored per-palette and included in json export/import.
             </p>
+          </div>
+        </DocArticle>
+      )
+
+    case 'recovery':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
+            <p>if saved data is unreadable, press <Kbd>O</Kbd> to open the library. changes pause to protect your data.</p>
+            <p>download the raw backup first. it contains the original text for the affected list. keep it for manual repair. regular import needs a valid palette export.</p>
+            <p>reset removes unreadable records from the named list only. the first readable record for each palette id or collection name stays. if the list cannot be parsed, none of its entries can be kept. review the count before confirming.</p>
+            <p>if storage is blocked, allow site storage and retry. if it is full, free space before saving again.</p>
           </div>
         </DocArticle>
       )
@@ -1456,10 +1499,10 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               the horizontal bar below the gradient preview is the stop bar. each colored handle is a stop — a point in the gradient with a fixed position and color.
             </p>
             <ul className="list-disc list-inside space-y-1 text-[13px]">
-              <li><strong className="text-foreground font-medium">add a stop</strong> — click any empty area on the bar</li>
-              <li><strong className="text-foreground font-medium">move a stop</strong> — drag its handle left or right</li>
-              <li><strong className="text-foreground font-medium">remove a stop</strong> — click the handle to select it, then click the remove button (minimum 2 stops)</li>
-              <li><strong className="text-foreground font-medium">change color</strong> — click a handle to select it, then pick a color from the panel below</li>
+              <li><strong className="text-foreground font-medium">add a stop</strong> — click any empty area on the bar or focus the bar and press <Kbd>enter</Kbd> to add in the widest gap</li>
+              <li><strong className="text-foreground font-medium">move a stop</strong> — drag its handle or focus it and press <Kbd>←</Kbd> or <Kbd>→</Kbd> to move by one percent</li>
+              <li><strong className="text-foreground font-medium">remove a stop</strong> — use the remove button immediately before the handle in tab order (minimum 2 stops)</li>
+              <li><strong className="text-foreground font-medium">change color</strong> — activate a handle and pick a color. press <Kbd>esc</Kbd> to return to the handle</li>
             </ul>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">palette-linked vs custom stops</h3>
@@ -1527,7 +1570,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
               <li><strong className="text-foreground font-medium">editorial</strong> — blog/article flow with drop cap and body text block</li>
               <li><strong className="text-foreground font-medium">poster</strong> — giant centered display type spanning the full width</li>
             </ul>
-            <p>click the headline or subtitle to edit the text inline. color role pickers in the top bar control heading, body, background, and accent colors drawn from the palette.</p>
+            <p>click the headline or subtitle or focus it and press <Kbd>enter</Kbd> to edit the text inline. color role pickers in the top bar control heading, body, background, and accent colors drawn from the palette.</p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">ui elements</h3>
             <p>
@@ -1557,7 +1600,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
             <p>drag-and-drop an image onto the canvas, or click the upload area to browse. png, jpg, gif, and webp are supported. the canvas scales the image down before sampling.</p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">selecting colors</h3>
-            <p>extracted swatches appear below the image. click a swatch to toggle its selection. click and drag across multiple swatches to batch-toggle a range.</p>
+            <p>extracted swatches appear below the image. click a swatch or focus it and press <Kbd>space</Kbd> to toggle its selection. click and drag across multiple swatches to batch-toggle a range.</p>
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">adding to palette</h3>
             <p>
@@ -1627,6 +1670,7 @@ function DocPageKeyboard() {
   return (
     <article className="space-y-6">
       <h2 className="text-4xl tracking-tight lowercase md:text-5xl" style={{ fontFamily: 'var(--font-serif)' }}>keyboard shortcuts</h2>
+      <p>press <Kbd>/</Kbd> to show shortcuts. at higher zoom, scroll the panel to see all groups.</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
         {SHORTCUT_GROUPS.map((group) => (
           <div key={group.label}>

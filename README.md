@@ -2,7 +2,7 @@
 
 PalettePort is a client-side color workflow application built with React and TypeScript. It combines palette generation, color-theory operations, accessibility analysis, gradient authoring, image extraction, and export tooling in a static web application with no backend.
 
-[Open the public alpha](https://paletteport.app/) · Current release: `0.23.0-alpha.1`
+[Open the public alpha](https://paletteport.app/) · Local candidate `0.24.0-alpha.1`
 
 The alpha targets desktop browsers. Mobile visitors can continue into the desktop interface, but responsive-layout QA is not part of the current release gate.
 
@@ -20,7 +20,7 @@ The application is deployable as static assets from `dist/`. Vite injects the ve
 
 ## Local development
 
-The repository does not currently pin a Node.js version. Vite 7 requires Node.js `20.19+` or `22.12+`. Install dependencies from the lockfile:
+Use Node.js 24.24.0 (`nvm use` reads `.nvmrc`), matching CI. Install dependencies from the lockfile.
 
 ```bash
 git clone https://github.com/karan-gera/paletteport.git
@@ -37,6 +37,7 @@ Vite serves the app at `http://localhost:5173` by default. No `.env` file or ext
 | --- | --- |
 | `npm run dev` | Start the Vite development server with HMR |
 | `npm run build` | Run the TypeScript project build, then create `dist/` |
+| `npm run test:browser` | After building and running `npx playwright install chromium --only-shell`, check startup, storage and offline behavior in isolated Chromium |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run ESLint across the repository |
 | `npm test` | Run the Vitest suite once |
@@ -98,7 +99,7 @@ public/
 
 ## Runtime data model
 
-Palette data stays in the browser. The primary `localStorage` records are:
+Saves are local to this site and browser profile. Export a backup before clearing site data or switching profiles. The primary `localStorage` records are:
 
 | Key | Contents |
 | --- | --- |
@@ -113,6 +114,8 @@ Shared palettes use URL query parameters rather than server storage:
 ```text
 ?colors=ff5733-3498db-2ecc71&locked=1-0-1
 ```
+
+Anyone with the link can see its colors. Query strings may appear in browser history and host logs. Sharing an entirely unlocked palette omits `locked`, so it reopens with every color locked.
 
 The saved-palette backup format is versioned as `1.0` JSON. Import code performs structural validation and migrates older records that do not have tags.
 
@@ -130,7 +133,7 @@ src/__tests__/hooks/useHistory.test.ts
 
 The suite runs in jsdom with shared setup from `src/__tests__/setup.ts`. Coverage includes `src/helpers`, `src/hooks`, and `src/lib`, with enforced thresholds configured in `vitest.config.ts`. Browser-owned APIs such as canvas image decoding, downloads, clipboard access, and the EyeDropper API still require an isolated Chromium smoke test.
 
-See [TESTING.md](TESTING.md) for the test inventory, regression rationale, mocks, and browser-review cases.
+See [TESTING.md](TESTING.md) for branch-specific commands, coverage scope and manual checks.
 
 ## Contribution conventions
 
@@ -148,7 +151,7 @@ Read [AGENTS.md](AGENTS.md) for the completion checklist and workflow, and [CLAU
 
 The current desktop application supports:
 
-- palette generation from seven color relationships and eight presets
+- palette generation up to ten colors from seven color relationships and eight presets
 - lock-aware rerolling, direct editing, variations, reordering, and session history
 - saved palettes with tags, collections, JSON backup, and URL sharing
 - CSS, JSON, Tailwind, SCSS, image, and art-application export paths
@@ -161,8 +164,16 @@ The in-app help overlay is the canonical user-facing reference for workflows and
 
 ## Release status
 
-The project is in public alpha. Release gates, audit findings, performance work, and deferred mobile scope are tracked in [TODO.md](TODO.md), [AUDIT.md](AUDIT.md), and [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md).
+The public alpha was observed at `0.23.0-alpha.1` on 2026-12-25. The beta sprint spans separate unmerged PRs. See [TODO.md](TODO.md) for branch evidence and outstanding gates, [the roadmap](RELEASE_ROADMAP.html) for a filterable snapshot and [TESTING.md](TESTING.md) for reproduction steps.
 
 ## License
 
 [MIT](LICENSE) © 2026 Kaydigit LLC
+
+## Offline candidate builds
+
+The public alpha check returned 404 for `/sw.js`. The #28 production build generates a versioned service worker during postbuild. Development mode does not register it.
+
+Open the built app online first and let installation finish. Storage limits or eviction can prevent offline access. #32 changes optional preview fonts to download on demand. Select a desired face online after installation and again after updates, or a fallback may appear offline.
+
+Updates wait for existing tabs to close. Allow the update to install online, close all app tabs, then reopen. The local rollback check in #32 uses a complete previous worker-enabled build. Rollback to a deployment without a worker remains unverified.

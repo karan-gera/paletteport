@@ -1,22 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazySurface } from '@/components/lazySurface'
+import { hasStorageFailure, subscribeStorageFailure } from '@/helpers/preferences'
+import { useSyncExternalStore, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LayoutGroup, motion, AnimatePresence } from 'framer-motion'
 import Header from '@/components/Header'
 import { type CVDToggleHandle } from '@/components/CVDToggle'
 import Controls from '@/components/Controls'
 import AnimatedPaletteContainer from '@/components/AnimatedPaletteContainer'
-import ColorVariations from '@/components/ColorVariations'
 import GlobalColorRelationshipSelector from '@/components/GlobalColorRelationshipSelector'
 import ContrastChecker, { type ContrastCheckerHandle } from '@/components/ContrastChecker'
-import HarmonyScore from '@/components/HarmonyScore'
 import PaletteHistory from '@/components/PaletteHistory'
-import OpenDialog from '@/components/OpenDialog'
-import SaveDialog from '@/components/SaveDialog'
-import ExportDialog from '@/components/ExportDialog'
-import GradientView from '@/components/GradientView'
-import GradientExportDialog from '@/components/GradientExportDialog'
-import ExtractView from '@/components/ExtractView'
 import ConfirmDialog from '@/components/ConfirmDialog'
-import GradientPreviewOverlay from '@/components/GradientPreviewOverlay'
 import ViewTabStrip from '@/components/ViewTabStrip'
 import KeyboardHints from '@/components/KeyboardHints'
 import FirstVisitWelcome from '@/components/FirstVisitWelcome'
@@ -34,15 +27,23 @@ import { useViewNavigation } from '@/hooks/useViewNavigation'
 import { useDialogState } from '@/hooks/useDialogState'
 import { useFirstVisitWelcome } from '@/hooks/useFirstVisitWelcome'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { useFocusReturn } from '@/hooks/useFocusReturn'
-import { savePalette, removePalette, getSavedPalettes, getCollections, getAllTags } from '@/helpers/storage'
-import type { PaletteCollection } from '@/helpers/storage'
+import { usePaletteLibrary } from '@/hooks/usePaletteLibrary'
+import { getAllTags } from '@/helpers/storage'
 import { MAX_COLORS } from '@/helpers/colorTheory'
 import { copyShareUrl } from '@/helpers/urlShare'
 import { hasEyeDropper, pickColorNative } from '@/helpers/eyeDropper'
 
-const DocsOverlay = lazy(() => import('@/components/DocsOverlay'))
-const PalettePreviewOverlay = lazy(() => import('@/components/PalettePreviewOverlay'))
+import HarmonyScore from '@/components/HarmonyScore'
+const GradientView = lazySurface(() => import('@/components/GradientView'))
+const GradientExportDialog = lazySurface(() => import('@/components/GradientExportDialog'))
+const GradientPreviewOverlay = lazySurface(() => import('@/components/GradientPreviewOverlay'))
+const ExtractView = lazySurface(() => import('@/components/ExtractView'))
+const ExportDialog = lazySurface(() => import('@/components/ExportDialog'))
+const OpenDialog = lazySurface(() => import('@/components/OpenDialog'))
+const SaveDialog = lazySurface(() => import('@/components/SaveDialog'))
+const ColorVariations = lazySurface(() => import('@/components/ColorVariations'))
+const DocsOverlay = lazySurface(() => import('@/components/DocsOverlay'))
+const PalettePreviewOverlay = lazySurface(() => import('@/components/PalettePreviewOverlay'))
 
 type OverlayLoadingFallbackProps = {
   label: string
@@ -88,22 +89,21 @@ function OverlayLoadingFallback({ label }: OverlayLoadingFallbackProps) {
 }
 
 function App() {
+  const storageFailed = useSyncExternalStore(subscribeStorageFailure, hasStorageFailure)
   const [docsEntry, setDocsEntry] = useState<{ tab: 'help'; page: string } | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
+  const dialogs = useDialogState()
   const {
-    isOpenDialog, setIsOpenDialog,
-    savedPalettes, setSavedPalettes,
-    isSaveDialog, setIsSaveDialog,
+    isOpenDialog, isSaveDialog,
     isExportDialog, setIsExportDialog,
     exportInitialView, setExportInitialView,
     isGradientExportDialog, setIsGradientExportDialog,
     pendingPreset, setPendingPreset,
     pendingExtractColors, setPendingExtractColors,
-    handleOpen, handleSave, handleImageExport,
+    handleImageExport,
     isAnyOpen: isAnyDialogStateOpen,
     closeAll: closeDialogs,
-  } = useDialogState()
-  const [savedCollections, setSavedCollections] = useState<PaletteCollection[]>(() => getCollections())
+  } = dialogs
   const {
     showHints, showContrast, showDocs, showHistory, showHarmony,
     notification, setNotification, setShowHistory, setShowHarmony,
@@ -114,14 +114,6 @@ function App() {
   const cycleContrastTabRef = useRef<ContrastCheckerHandle>(null)
   const cycleCVDRef = useRef<CVDToggleHandle>(null)
   const colorInputRef = useRef<HTMLInputElement>(null)
-  const {
-    captureFocus: captureOpenDialogFocus,
-    restoreFocus: restoreOpenDialogFocus,
-  } = useFocusReturn()
-  const {
-    captureFocus: captureSaveDialogFocus,
-    restoreFocus: restoreSaveDialogFocus,
-  } = useFocusReturn()
   const {
     history,
     historyIndex,
@@ -206,25 +198,7 @@ function App() {
     }
   }, [current, lockedStates, setNotification])
 
-  const openOpenDialog = useCallback(() => {
-    captureOpenDialogFocus()
-    handleOpen()
-  }, [captureOpenDialogFocus, handleOpen])
-
-  const closeOpenDialog = useCallback(() => {
-    setIsOpenDialog(false)
-    restoreOpenDialogFocus()
-  }, [restoreOpenDialogFocus, setIsOpenDialog])
-
-  const openSaveDialog = useCallback(() => {
-    captureSaveDialogFocus()
-    handleSave()
-  }, [captureSaveDialogFocus, handleSave])
-
-  const closeSaveDialog = useCallback(() => {
-    setIsSaveDialog(false)
-    restoreSaveDialogFocus()
-  }, [restoreSaveDialogFocus, setIsSaveDialog])
+  const library = usePaletteLibrary(dialogs, { current, replacePalette })
 
   const handleExport = useCallback(() => {
     if (activeView === 'gradient') {
@@ -289,8 +263,8 @@ function App() {
     onAddColor: addColor,
     onUndo: undo,
     onRedo: redo,
-    onOpen: openOpenDialog,
-    onSave: openSaveDialog,
+    onOpen: library.openLibrary,
+    onSave: library.openSave,
     onShare: handleShare,
     onExport: handleExport,
     onImageExport: handleImageExport,
@@ -332,7 +306,12 @@ function App() {
       {/* Wrapper for CVD filter application (Firefox workaround) */}
       <div id="cvd-wrapper" className="min-h-screen p-8 flex flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-4 w-full max-w-4xl">
-          <Header cvdRef={cycleCVDRef} onToggleDocs={handleToggleDocs} />
+          {storageFailed && (
+            <p role="status" className="font-mono text-xs text-center">
+              browser storage failed. some changes may only last this session. export your palette before closing.
+            </p>
+          )}
+          <Header showControls={!isWelcomeOpen} cvdRef={cycleCVDRef} onToggleDocs={handleToggleDocs} />
           <AnimatePresence initial={false}>
             {activeView === 'palette' && (
               <motion.div
@@ -343,28 +322,31 @@ function App() {
                 className="w-full flex justify-center"
                 style={{ overflow: 'hidden' }}
               >
-                <Controls
-                  onOpen={openOpenDialog}
-                  onSave={openSaveDialog}
-                  onShare={handleShare}
-                  onExport={handleExport}
-                  onPresetSelect={handlePresetSelect}
-                  onPresetReroll={rerollPreset}
-                  activePresetId={activePresetId}
-                  onUndo={undo}
-                  onRedo={redo}
-                  canUndo={canUndo}
-                  canRedo={canRedo}
-                  canShare={(current ?? []).length > 0}
-                  canExport={(current ?? []).length > 0}
-                  onPickColor={handlePickColor}
-                  canPickColor={(current ?? []).length < MAX_COLORS}
-                  onToggleSwapMode={toggleSwapMode}
-                  swapMode={swapMode}
-                  canSwap={(current ?? []).length >= 2}
-                  onPreview={() => setShowPreviewOverlay(v => !v)}
-                  canPreview={(current ?? []).length > 0}
-                />
+                {/* Reserve the two toolbar rows while the modal blocks interaction. */}
+                {isWelcomeOpen ? <div aria-hidden="true" className="h-18" /> : (
+                  <Controls
+                    onOpen={library.openLibrary}
+                    onSave={library.openSave}
+                    onShare={handleShare}
+                    onExport={handleExport}
+                    onPresetSelect={handlePresetSelect}
+                    onPresetReroll={rerollPreset}
+                    activePresetId={activePresetId}
+                    onUndo={undo}
+                    onRedo={redo}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    canShare={(current ?? []).length > 0}
+                    canExport={(current ?? []).length > 0}
+                    onPickColor={handlePickColor}
+                    canPickColor={(current ?? []).length < MAX_COLORS}
+                    onToggleSwapMode={toggleSwapMode}
+                    swapMode={swapMode}
+                    canSwap={(current ?? []).length >= 2}
+                    onPreview={() => setShowPreviewOverlay(v => !v)}
+                    canPreview={(current ?? []).length > 0}
+                  />
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -373,11 +355,11 @@ function App() {
         {/* Workspace: palette view or gradient view, with tab strip on the right */}
         <div className="relative w-full flex justify-center">
           {/* Vertical tab strip — fixed to right side of viewport */}
-          <div className="fixed right-6 top-1/2 -translate-y-1/2 z-30">
+          <div className="fixed right-0 2xl:right-6 top-1/2 -translate-y-1/2 z-30">
             <ViewTabStrip activeView={activeView} onSwitch={handleSwitchView} />
           </div>
 
-          <AnimatePresence mode={prefersReducedMotion ? 'sync' : 'wait'}>
+          <AnimatePresence initial={false} mode={prefersReducedMotion ? 'sync' : 'wait'}>
             {activeView === 'palette' ? (
               <motion.div
                 key="palette-view"
@@ -393,7 +375,7 @@ function App() {
                     transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
                     className="relative w-full flex justify-center"
                   >
-                    <div className={`transition-all duration-300 ease-out reduced-motion-instant ${
+                    <div inert={variationsIndex !== null} className={`transition-all duration-300 ease-out reduced-motion-instant ${
                       variationsIndex !== null
                         ? 'opacity-0 scale-[0.98] pointer-events-none absolute'
                         : 'opacity-100 scale-100'
@@ -423,59 +405,67 @@ function App() {
                         : 'opacity-0 scale-[0.98] pointer-events-none absolute'
                     }`}>
                       {variationsIndex !== null && (current ?? [])[variationsIndex] && (
-                        <ColorVariations
-                          sourceColor={(current ?? [])[variationsIndex]!}
-                          sourceIndex={variationsIndex}
-                          onClose={() => setVariationsIndex(null)}
-                          onCopyHex={(hex) => {
-                            navigator.clipboard.writeText(hex)
-                            setNotification(`copied ${hex}`)
-                          }}
-                          onReplaceColor={replaceColorFromVariation}
-                        />
+                        <Suspense fallback={<span role="status">loading…</span>}>
+                          <ColorVariations
+                            sourceColor={(current ?? [])[variationsIndex]!}
+                            sourceIndex={variationsIndex}
+                            onClose={() => setVariationsIndex(null)}
+                            onCopyHex={(hex) => {
+                              navigator.clipboard.writeText(hex)
+                              setNotification(`copied ${hex}`)
+                            }}
+                            onReplaceColor={replaceColorFromVariation}
+                          />
+                        </Suspense>
                       )}
                     </div>
                   </motion.div>
 
-                  <GlobalColorRelationshipSelector
-                    currentRelationship={globalRelationship}
-                    onRelationshipChange={handleRelationshipChange}
-                    onGlobalReroll={rerollAll}
-                  />
+                  {!isWelcomeOpen && (
+                    <>
+                      <GlobalColorRelationshipSelector
+                        currentRelationship={globalRelationship}
+                        onRelationshipChange={handleRelationshipChange}
+                        onGlobalReroll={rerollAll}
+                      />
 
-                  <motion.div
-                    layout={!prefersReducedMotion}
-                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    className="w-full"
-                  >
-                    <HarmonyScore
-                      colors={current ?? []}
-                      expanded={showHarmony}
-                      onToggle={() => setShowHarmony(v => !v)}
-                    />
-                  </motion.div>
+                      <motion.div
+                        layout={!prefersReducedMotion}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                        className="w-full"
+                      >
+                        {!!current?.length && (
+                            <HarmonyScore
+                              colors={current ?? []}
+                              expanded={showHarmony}
+                              onToggle={() => setShowHarmony(v => !v)}
+                            />
+                        )}
+                      </motion.div>
 
-                  <motion.div
-                    layout={!prefersReducedMotion}
-                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    ref={contrastRef}
-                  >
-                    <ContrastChecker ref={cycleContrastTabRef} colors={current ?? []} expanded={showContrast} onToggle={toggleContrast} />
-                  </motion.div>
+                      <motion.div
+                        layout={!prefersReducedMotion}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                        ref={contrastRef}
+                      >
+                        <ContrastChecker ref={cycleContrastTabRef} colors={current ?? []} expanded={showContrast} onToggle={toggleContrast} />
+                      </motion.div>
 
-                  <motion.div
-                    layout={!prefersReducedMotion}
-                    transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
-                    className="w-full max-w-4xl"
-                  >
-                    <PaletteHistory
-                      history={history}
-                      currentIndex={historyIndex}
-                      expanded={showHistory}
-                      onToggle={() => setShowHistory(v => !v)}
-                      onRestore={jumpTo}
-                    />
-                  </motion.div>
+                      <motion.div
+                        layout={!prefersReducedMotion}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                        className="w-full max-w-4xl"
+                      >
+                        <PaletteHistory
+                          history={history}
+                          currentIndex={historyIndex}
+                          expanded={showHistory}
+                          onToggle={() => setShowHistory(v => !v)}
+                          onRestore={jumpTo}
+                        />
+                      </motion.div>
+                    </>
+                  )}
                 </LayoutGroup>
               </motion.div>
             ) : activeView === 'gradient' ? (
@@ -487,15 +477,17 @@ function App() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
               >
-                <GradientView
-                  palette={current ?? []}
-                  colorIds={colorIds}
-                  gradientState={gradientState}
-                  onOpenExport={() => setIsGradientExportDialog(true)}
-                  onRedrawGradient={handleRedrawGradient}
-                  previewRatio={gradientPreviewRatio}
-                  onPreviewRatioChange={setGradientPreviewRatio}
-                />
+                <Suspense fallback={<span role="status">loading…</span>}>
+                  <GradientView
+                    palette={current ?? []}
+                    colorIds={colorIds}
+                    gradientState={gradientState}
+                    onOpenExport={() => setIsGradientExportDialog(true)}
+                    onRedrawGradient={handleRedrawGradient}
+                    previewRatio={gradientPreviewRatio}
+                    onPreviewRatioChange={setGradientPreviewRatio}
+                  />
+                </Suspense>
               </motion.div>
             ) : (
               <motion.div
@@ -506,83 +498,60 @@ function App() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.15 }}
               >
-                <ExtractView
-                  onAddColors={(colors) => {
-                    if (lockedStates.some(Boolean)) {
-                      setPendingExtractColors(colors)
-                    } else {
-                      const next = colors.slice(0, MAX_COLORS)
-                      pushFresh(next)
-                      handleSwitchView('palette')
-                    }
-                  }}
-                />
+                <Suspense fallback={<span role="status">loading…</span>}>
+                  <ExtractView
+                    onAddColors={(colors) => {
+                      if (lockedStates.some(Boolean)) {
+                        setPendingExtractColors(colors)
+                      } else {
+                        const next = colors.slice(0, MAX_COLORS)
+                        pushFresh(next)
+                        handleSwitchView('palette')
+                      }
+                    }}
+                  />
+                </Suspense>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
         {isOpenDialog ? (
-          <OpenDialog
-            palettes={savedPalettes}
-            collections={savedCollections}
-            onCancel={closeOpenDialog}
-            onSelect={(id) => {
-              const p = savedPalettes.find((x) => x.id === id)
-              if (p) {
-                replacePalette(p.colors, p.colors.map(() => true))
-              }
-              closeOpenDialog()
-            }}
-            onRemove={(id) => {
-              removePalette(id)
-              setSavedPalettes(getSavedPalettes())
-            }}
-            onPalettesUpdated={() => {
-              setSavedPalettes(getSavedPalettes())
-            }}
-            onCollectionsUpdated={() => {
-              setSavedCollections(getCollections())
-            }}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <OpenDialog {...library.openDialogProps} />
+          </Suspense>
         ) : null}
 
         {isSaveDialog ? (
-          <SaveDialog
-            defaultName={`Palette ${new Date().toLocaleString()}`}
-            existingTags={getAllTags()}
-            collections={savedCollections}
-            onCancel={closeSaveDialog}
-            onSave={(name, tags, collection) => {
-              if (history.length === 0) {
-                closeSaveDialog()
-                return
-              }
-              const toSave = (current ?? [])
-              savePalette(toSave, name, tags, collection)
-              setSavedPalettes(getSavedPalettes())
-              closeSaveDialog()
-            }}
-            onCollectionsUpdated={() => setSavedCollections(getCollections())}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <SaveDialog
+              defaultName={`Palette ${new Date().toLocaleString()}`}
+              existingTags={getAllTags()}
+              {...library.saveDialogProps}
+            />
+          </Suspense>
         ) : null}
 
         {isExportDialog ? (
-          <ExportDialog
-            colors={current ?? []}
-            onCancel={() => setIsExportDialog(false)}
-            onCopied={setNotification}
-            initialView={exportInitialView}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <ExportDialog
+              colors={current ?? []}
+              onCancel={() => setIsExportDialog(false)}
+              onCopied={setNotification}
+              initialView={exportInitialView}
+            />
+          </Suspense>
         ) : null}
 
         {isGradientExportDialog ? (
-          <GradientExportDialog
-            config={{ type: 'linear', angle: gradientState.angle, stops: gradientState.stops }}
-            aspectRatio={gradientPreviewRatio}
-            onCancel={() => setIsGradientExportDialog(false)}
-            onCopied={setNotification}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <GradientExportDialog
+              config={{ type: 'linear', angle: gradientState.angle, stops: gradientState.stops }}
+              aspectRatio={gradientPreviewRatio}
+              onCancel={() => setIsGradientExportDialog(false)}
+              onCopied={setNotification}
+            />
+          </Suspense>
         ) : null}
 
         <ConfirmDialog
@@ -610,13 +579,17 @@ function App() {
         />
 
         {/* Spacer to clear fixed keyboard hints overlay — taller when panel is open */}
-        <div className={`transition-all duration-300 reduced-motion-instant ${showHints ? 'h-[340px]' : 'h-52'}`} aria-hidden="true" />
+        <div className={showHints ? 'h-[340px]' : 'h-52'} aria-hidden="true" />
       </div>
 
       {/* Bottom fade so content doesn't clash with fixed keyboard hints */}
       <div
-        className={`theme-background-surface fixed bottom-0 left-0 right-0 bg-background pointer-events-none z-40 transition-all duration-300 reduced-motion-instant ${showHints ? 'h-[340px]' : 'h-56'}`}
-        style={{ maskImage: 'linear-gradient(to top, black, transparent)', WebkitMaskImage: 'linear-gradient(to top, black, transparent)' }}
+        className="theme-background-surface fixed bottom-0 left-0 right-0 bg-background pointer-events-none z-40 h-[340px] origin-bottom transition-transform duration-300 reduced-motion-instant"
+        style={{
+          transform: `scaleY(${showHints ? 1 : 224 / 340})`,
+          maskImage: 'linear-gradient(to top, black, transparent)',
+          WebkitMaskImage: 'linear-gradient(to top, black, transparent)',
+        }}
         aria-hidden="true"
       />
 
@@ -656,9 +629,11 @@ function App() {
       </AnimatePresence>
       <AnimatePresence>
         {showGradientPreviewOverlay && (
-          <GradientPreviewOverlay
-            onClose={() => setShowGradientPreviewOverlay(false)}
-          />
+          <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
+            <GradientPreviewOverlay
+              onClose={() => setShowGradientPreviewOverlay(false)}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
 

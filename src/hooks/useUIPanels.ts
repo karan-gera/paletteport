@@ -1,3 +1,4 @@
+import { preferences } from '@/helpers/preferences'
 import { useState, useCallback, useEffect } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
@@ -23,11 +24,11 @@ export type UseUIPanelsReturn = {
 export function useUIPanels(): UseUIPanelsReturn {
   const prefersReducedMotion = usePrefersReducedMotion()
   const [showHints, setShowHints] = useState(() => {
-    const stored = localStorage.getItem(HINTS_KEY)
+    const stored = preferences.getItem(HINTS_KEY)
     return stored === 'true'
   })
   const [showContrast, setShowContrast] = useState(() => {
-    const stored = localStorage.getItem(CONTRAST_KEY)
+    const stored = preferences.getItem(CONTRAST_KEY)
     return stored === 'true'
   })
   const [showDocs, setShowDocs] = useState(false)
@@ -46,7 +47,7 @@ export function useUIPanels(): UseUIPanelsReturn {
   const toggleHints = useCallback(() => {
     setShowHints(prev => {
       const next = !prev
-      localStorage.setItem(HINTS_KEY, String(next))
+      preferences.setItem(HINTS_KEY, String(next))
       return next
     })
   }, [])
@@ -58,12 +59,8 @@ export function useUIPanels(): UseUIPanelsReturn {
   const toggleContrast = useCallback(() => {
     setShowContrast(prev => {
       const next = !prev
-      localStorage.setItem(CONTRAST_KEY, String(next))
-      if (next) {
-        setTimeout(() => {
-          window.scrollTo({ top: document.body.scrollHeight, behavior: prefersReducedMotion ? 'instant' : 'smooth' })
-        }, prefersReducedMotion ? 0 : 350)
-      } else {
+      preferences.setItem(CONTRAST_KEY, String(next))
+      if (!next) {
         window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'instant' : 'smooth' })
       }
       return next

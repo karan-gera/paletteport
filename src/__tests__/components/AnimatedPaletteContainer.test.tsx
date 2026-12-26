@@ -41,20 +41,20 @@ describe('AnimatedPaletteContainer history isolation', () => {
   it('preserves item nodes for direct changes but clears interrupted exits on navigation', () => {
     const ids = ['one', 'two', 'three', 'four']
     const { rerender } = render(palette(['#111111', '#222222', '#333333'], ids.slice(0, 3), 0))
-    const firstCircle = screen.getByRole('button', { name: 'lock color #111111' })
+    const firstCircle = screen.getByLabelText('lock color #111111')
 
     rerender(palette(['#aaaaaa', '#222222', '#333333'], ids.slice(0, 3), 0))
-    expect(screen.getByRole('button', { name: 'lock color #aaaaaa' })).toBe(firstCircle)
+    expect(screen.getByLabelText('lock color #aaaaaa')).toBe(firstCircle)
 
     rerender(palette(['#aaaaaa', '#222222', '#333333', '#444444'], ids, 0))
-    expect(screen.getByRole('button', { name: 'lock color #aaaaaa' })).toBe(firstCircle)
+    expect(screen.getByLabelText('lock color #aaaaaa')).toBe(firstCircle)
 
     rerender(palette(['#aaaaaa', '#333333', '#444444'], ['one', 'three', 'four'], 0))
-    expect(screen.getByRole('button', { name: 'lock color #aaaaaa' })).toBe(firstCircle)
-    expect(screen.getByRole('button', { name: 'lock color #222222' })).toBeInTheDocument()
+    expect(screen.getByLabelText('lock color #aaaaaa')).toBe(firstCircle)
+    expect(screen.getByLabelText('lock color #222222')).toBeInTheDocument()
 
     rerender(palette([], [], 1))
-    expect(screen.queryAllByRole('button', { name: /^(?:un)?lock color/i })).toHaveLength(0)
+    expect(screen.queryAllByLabelText(/^(?:un)?lock color/i)).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'add color' })).toBeInTheDocument()
   })
 
@@ -64,18 +64,18 @@ describe('AnimatedPaletteContainer history isolation', () => {
       ['one', 'two', 'three'],
       0,
     ))
-    act(() => screen.getByRole('button', { name: 'edit color #222222' }).focus())
+    act(() => screen.getByLabelText('edit color #222222').focus())
 
     rerender(palette(
       ['#aaaaaa', '#bbbbbb', '#cccccc'],
       ['one', 'two', 'three'],
       1,
     ))
-    expect(screen.getByRole('button', { name: 'edit color #bbbbbb' })).toHaveFocus()
+    expect(screen.getByLabelText('edit color #bbbbbb')).toHaveFocus()
 
-    act(() => screen.getByRole('button', { name: 'lock color #cccccc' }).focus())
+    act(() => screen.getByLabelText('lock color #cccccc').focus())
     rerender(palette(['#dddddd'], ['one'], 2))
-    expect(screen.getByRole('button', { name: 'lock color #dddddd' })).toHaveFocus()
+    expect(screen.getByLabelText('lock color #dddddd')).toHaveFocus()
 
     rerender(palette([], [], 3))
     expect(screen.getByRole('button', { name: 'add color' })).toHaveFocus()

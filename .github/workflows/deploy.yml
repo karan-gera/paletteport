@@ -24,7 +24,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -38,6 +38,12 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install pinned Chromium
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Check startup budgets, storage recovery and offline navigation
+        run: npm run test:browser
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

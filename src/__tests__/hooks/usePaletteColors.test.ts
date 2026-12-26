@@ -285,3 +285,19 @@ describe('usePaletteColors', () => {
     expect(result.current.lockedStates).toEqual([false, false])
   })
 })
+
+it('renders shared colors and locks on the first render before persisting', () => {
+  seedHistory([['#aaaaaa']])
+  history.replaceState(null, '', '/?colors=123456-abcdef&locked=1-0')
+  const renders: string[][] = []
+  try {
+    const { result } = renderHook(() => {
+      const palette = usePaletteColors()
+      renders.push(palette.current ?? [])
+      return palette
+    })
+    expect(renders[0]).toEqual(['#123456', '#abcdef'])
+    expect(result.current.lockedStates).toEqual([true, false])
+    expect(location.search).toBe('')
+  } finally { history.replaceState(null, '', '/') }
+})

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PalettePort release roadmap — 2026-09-06</title>
+  <title>PalettePort release roadmap — 2026-12-25</title>
   <style>
     :root {
       color-scheme: dark;
@@ -128,15 +128,15 @@
 </head>
 <body>
   <header>
-    <p class="muted">engineering report / 2026-09-12 / desktop release scope</p>
+    <p class="muted">engineering report / 2026-12-25 / desktop release scope</p>
     <h1>PalettePort release roadmap</h1>
-    <p class="lede">The product already exceeds an MVP. The remaining work is release hardening: correctness, honest public claims, dependency and failure handling, constrained-device startup, offline boot, and repeatable release gates.</p>
+    <p class="lede">The public site was observed on 0.23.0-alpha.1. Source version 0.24.0-alpha.1 remains under review. Local branch results do not establish integrated readiness, hosted CI status or deployment.</p>
     <p class="notice"><strong>Source of truth:</strong> <a href="TODO.md">TODO.md</a>. Controls on this page filter and copy tasks; they do not change project state.</p>
     <nav class="sources" aria-label="report sources">
       <a href="TODO.md">release TODO</a>
       <a href="AUDIT.md">ship audit</a>
       <a href="PERFORMANCE_AUDIT.md">performance audit</a>
-      <a href="TESTING.md">test baseline</a>
+      <a href="TESTING.md">test instructions</a>
       <a href="COMPETITOR_RESEARCH.md">competitor research</a>
     </nav>
   </header>
@@ -168,7 +168,7 @@
   </section>
 
   <main>
-    <h2>Decision</h2>
+    <h2>Milestone criteria</h2>
     <div class="definitions">
       <article class="definition">
         <h3>MVP</h3>
@@ -187,24 +187,30 @@
         <p>Stable URL, version, support scope, release notes, and operational checks. No known high-severity release issue.</p>
       </article>
     </div>
-    <p><strong>Recommended next target:</strong> desktop-only public alpha after the 9 remaining alpha tasks close. Alpha may omit offline boot only if the app stops claiming it works offline.</p>
+    <p>Open beta work includes native zoom, real assistive technology, human feedback, public claims and combined verification.</p>
 
     <h2>Release path</h2>
     <div class="path" id="release-path" aria-label="release milestone status"></div>
 
-    <h2>Audit baseline</h2>
-    <div class="stats">
-      <div class="stat"><span class="muted">active tests</span><output>427</output><span class="status pass">passing</span></div>
-      <div class="stat"><span class="muted">stale TODO tests</span><output>38</output><span class="status warn">shipped behavior</span></div>
-      <div class="stat"><span class="muted">statement coverage</span><output>82.72%</output><span class="status warn">baseline</span></div>
-      <div class="stat"><span class="muted">production audit</span><output>0</output><span class="status pass">clear</span></div>
-    </div>
+    <h2>Unmerged sprint branches</h2>
+    <p>Foundation targets main. Each sibling targets foundation independently. See <a href="TODO.md">the checklist</a> for implementation notes and <a href="TESTING.md">the test guide</a> for branch-specific checks.</p>
+    <nav class="sources" aria-label="sprint pull requests">
+      <a href="https://github.com/karan-gera/paletteport/pull/28">#28 foundation</a>
+      <a href="https://github.com/karan-gera/paletteport/pull/29">#29 recovery</a>
+      <a href="https://github.com/karan-gera/paletteport/pull/30">#30 maintenance</a>
+      <a href="https://github.com/karan-gera/paletteport/pull/32">#32 release</a>
+      <a href="https://github.com/karan-gera/paletteport/pull/33">#33 quality</a>
+      <a href="https://github.com/karan-gera/paletteport/pull/34">#34 compatibility</a>
+      <a href="https://github.com/karan-gera/paletteport/pull/35">#35 accessibility</a>
+    </nav>
 
-    <h3 style="margin-top: 28px">Current versus beta targets</h3>
-    <p class="muted">Each pair shares its own scale. Exact values are labels; bar length is only a ratio aid.</p>
+    <h2>Foundation measurements · 2026-12-24</h2>
+    <p>Local sample from <a href="AUDIT_TODO.md">the audit checklist</a>. The run covered 580 active tests with 91.16% line coverage. Four future gradient cases remain.</p>
+    <h3 style="margin-top: 28px">Five-color sample versus beta targets</h3>
+    <p class="muted">Each pair shares its own scale. The current gate checks blank and populated routes on first and returning visits. This sample predates that split.</p>
     <div class="bars" id="budget-bars"></div>
 
-    <h3 style="margin-top: 28px">Cold-load LCP by profile</h3>
+    <h3 style="margin-top: 28px">Historical cold-load LCP by profile</h3>
     <div class="network-chart" aria-label="cold load largest contentful paint chart">
       <div id="network-bars"></div>
       <div class="legend">
@@ -214,20 +220,20 @@
       </div>
     </div>
 
-    <h2>Findings that drive the roadmap</h2>
+    <h2>Historical findings and follow-up</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Area</th><th>Observed</th><th>Required response</th><th>Gate</th></tr></thead>
         <tbody>
-          <tr><td>startup bundle</td><td>386–389 KB gzip; 52.2% unused after startup</td><td>real dynamic imports; remove Recharts, docs, dialogs, and naming data from startup</td><td>alpha starts; beta budget</td></tr>
-          <tr><td>startup DOM</td><td>1,246 elements; closed docs contributes 514</td><td>do not mount closed docs; defer keyboard reference</td><td>alpha starts; beta budget</td></tr>
-          <tr><td>poor network</td><td>9.28 s LCP, 11.18 s load at 400 Kbps + 6x CPU</td><td>pre-React shell plus smaller startup graph</td><td>beta</td></tr>
-          <tr><td>offline</td><td>cold and warm reload both fail</td><td>remove claim for alpha; service worker and automated navigation tests for beta</td><td>alpha/beta</td></tr>
-          <tr><td>motion</td><td>about 100 sites ignore reduced-motion preference</td><td>Framer configuration, CSS reduction, manual coverage</td><td>alpha</td></tr>
-          <tr><td>extraction</td><td>170 ms longest task; duplicate centroids</td><td>test and dedupe for alpha; worker and &lt;50 ms task for beta</td><td>alpha/beta</td></tr>
-          <tr><td>failure handling</td><td>component failure can blank the app</td><td>error boundary with non-destructive recovery</td><td>alpha</td></tr>
-          <tr><td>release hygiene</td><td>placeholder issue URL, no LICENSE, version mismatch</td><td>real endpoints, MIT file, aligned SemVer</td><td>alpha</td></tr>
-          <tr><td>public claims</td><td>offline/storage/competitor claims exceed evidence</td><td>use dated sources and narrower observed claims</td><td>alpha</td></tr>
+          <tr><td>startup bundle</td><td>172 KB gzip including shared palette</td><td>keep checking both routes in CI</td><td>beta</td></tr>
+          <tr><td>startup DOM</td><td>458 elements on the shared link</td><td>keep closed lists unmounted</td><td>beta</td></tr>
+          <tr><td>poor network</td><td>1.11 s first paint and 4.93 s to mounted controls</td><td>remeasure on release hardware</td><td>beta</td></tr>
+          <tr><td>offline</td><td>warm reload and cold restart passed</td><td>retain offline checks</td><td>beta</td></tr>
+          <tr><td>motion</td><td>OS preference now controls Framer Motion and CSS paths</td><td>retain reduced-motion coverage in release smoke tests</td><td>complete</td></tr>
+          <tr><td>extraction</td><td>no 50 ms long task at 6× CPU</td><td>retain worker checks</td><td>beta</td></tr>
+          <tr><td>failure handling</td><td>root error boundary provides non-destructive recovery</td><td>retain fallback coverage in release smoke tests</td><td>complete</td></tr>
+          <tr><td>release hygiene</td><td>alpha verification recorded</td><td>maintain the release record</td><td>beta</td></tr>
+          <tr><td>public claims</td><td>landing route removed</td><td>recheck claims under B-11</td><td>beta</td></tr>
           <tr><td>mobile</td><td>needs separate redesign</td><td>state desktop-only scope; keep mobile out of this release</td><td>deferred</td></tr>
         </tbody>
       </table>
@@ -246,7 +252,7 @@
       <li>radial/conic gradients and specialist export formats</li>
       <li>additional preview modes and keyboard reordering</li>
       <li>community backend, accounts, payments, and enterprise work</li>
-      <li>landing redesign or analytics</li>
+      <li>landing analytics</li>
     </ul>
   </main>
 
@@ -256,44 +262,47 @@
 
   <script>
     const tasks = [
-      { id: 'A-01', stage: 'alpha', priority: 'P0', title: 'freeze desktop scope and production URL', detail: 'Choose GitHub Pages path or paletteport.com; reconcile base path, redirect, DNS, canonical/OG URLs, landing links, and desktop-only support.' },
-      { id: 'A-02', stage: 'alpha', priority: 'P0', title: 'restore palette reroll fades', detail: 'Verify reroll all/one, presets, relationships, and immediate reduced-motion behavior.' },
-      { id: 'A-03', stage: 'alpha', priority: 'P0', complete: true, title: 'add release identity and license', detail: 'Added MIT LICENSE and aligned package, docs, and changelog on 0.23.0-alpha.1.' },
-      { id: 'A-04', stage: 'alpha', priority: 'P0', title: 'replace or remove dead external actions', detail: 'Use the real issue tracker; fix or remove feature-request and donation destinations.' },
+      { id: 'A-01', stage: 'alpha', priority: 'P0', complete: true, title: 'freeze desktop scope and production URL', detail: 'paletteport.app, root deployment, DNS, canonical metadata, links, and desktop-only scope are verified.' },
+      { id: 'A-02', stage: 'alpha', priority: 'P0', complete: true, title: 'restore palette reroll fades', detail: 'Reroll all/one, presets, relationships, and immediate reduced-motion behavior are covered and verified.' },
+      { id: 'A-03', stage: 'alpha', priority: 'P0', complete: true, title: 'add release identity and license', detail: 'Added MIT LICENSE and aligned package, docs, and changelog on 0.22.0-alpha.1.' },
+      { id: 'A-04', stage: 'alpha', priority: 'P0', complete: true, title: 'replace or remove dead external actions', detail: 'Issue, source, star, and license actions use verified destinations; donation copy is removed.' },
       { id: 'A-05', stage: 'alpha', priority: 'P0', complete: true, title: 'triage dependencies', detail: 'Updated vulnerable dependencies within direct major versions; full and production-only audits report zero findings.' },
-      { id: 'A-06', stage: 'alpha', priority: 'P0', title: 'make public claims match behavior', detail: 'Fix offline, storage, share delimiter, and lowercase-copy claims.' },
-      { id: 'A-08', stage: 'alpha', priority: 'P0', title: 'add a desktop error boundary', detail: 'Provide readable, tested recovery without deleting local data.' },
-      { id: 'A-09', stage: 'alpha', priority: 'P0', title: 'respect reduced-motion preferences', detail: 'Cover Framer Motion, CSS transitions, core actions, docs, and dialogs.' },
-      { id: 'A-10', stage: 'alpha', priority: 'P0', title: 'remove worst startup-only work', detail: 'Lazy-mount docs and preview/Recharts; record gzip, transfer, and DOM deltas.' },
-      { id: 'A-11', stage: 'alpha', priority: 'P0', complete: true, title: 'cover and fix extraction correctness', detail: 'Extracted testable quantization, activated tests, deduplicated centroids, and handled low distinct-color counts.' },
-      { id: 'A-12', stage: 'alpha', priority: 'P0', title: 'cut and verify an alpha candidate', detail: 'Pass automated gates plus Helium, keyboard, accessibility, live-link, and network-request smoke checks.' },
-      { id: 'B-01', stage: 'beta', priority: 'P0', title: 'finish startup code splitting', detail: 'Split optional views and naming data; meet 175 KB gzip JS and 275 KB initial transfer.' },
-      { id: 'B-02', stage: 'beta', priority: 'P0', title: 'add accessible pre-React app shell', detail: 'Useful content under 1.5 s and core interactive under 5 s at 400 Kbps + 6x CPU.' },
-      { id: 'B-03', stage: 'beta', priority: 'P0', title: 'remove startup layout instability', detail: 'Initialize share state before render; meet CLS below 0.05 and initial DOM below 700.' },
-      { id: 'B-04', stage: 'beta', priority: 'P0', title: 'implement reliable offline startup', detail: 'Versioned scoped service worker, app-shell precache, update behavior, and cold/warm offline tests.' },
-      { id: 'B-05', stage: 'beta', priority: 'P0', title: 'move extraction off the main thread', detail: 'Worker with transferable buffers and accessible failure/cancel states; longest task below 50 ms.' },
-      { id: 'B-06', stage: 'beta', priority: 'P0', title: 'enforce performance budgets in CI', detail: 'Pin Chromium and gate bundle, LCP, CLS, blocking time, and offline navigation.' },
-      { id: 'B-07', stage: 'beta', priority: 'P1', title: 'retire shipped-feature test debt', detail: 'Replace 50 stale TODOs and reach at least 85% lines on critical helpers/hooks.' },
-      { id: 'B-08', stage: 'beta', priority: 'P1', title: 'pin supported Node version', detail: 'Remove local Node 24 versus CI Node 20 drift.' },
-      { id: 'B-09', stage: 'beta', priority: 'P1', title: 'run compatibility and zoom checks', detail: 'Use isolated Chromium by default and Helium only when personal-browser state is required; cover desktop zoom 100–200% and online/offline workflows.' },
-      { id: 'B-10', stage: 'beta', priority: 'P1', title: 'burn down alpha feedback', detail: 'Resolve or explicitly defer all P0/P1 correctness, accessibility, data, performance, and UX issues.' },
-      { id: 'B-11', stage: 'beta', priority: 'P0', title: 're-audit and rebuild competitor claims (re-audit pending)', detail: 'Moved from alpha A-07. Re-verify competitor facts with dated first-party sources, preserve unknown values as unknown, and re-review unlimited/no-limits metadata copy.' },
-      { id: 'V-01', stage: 'v1', priority: 'P0', title: 'stabilize production address', detail: 'Complete DNS/base/canonical work and verify direct, share, and offline routes.' },
+      { id: 'A-06', stage: 'alpha', priority: 'P0', complete: true, title: 'make public claims match behavior', detail: 'Offline, storage, share delimiter, and lowercase-copy claims were corrected in the application and documentation.' },
+      { id: 'A-08', stage: 'alpha', priority: 'P1', complete: true, title: 'refresh the About page', detail: 'About now explains purpose, capabilities, browser-local data, alpha limits, attribution, and verified links.' },
+      { id: 'A-09', stage: 'alpha', priority: 'P1', complete: true, title: 'redesign the Help page', detail: 'Help now uses an accessible searchable manual with task-oriented coverage and contextual navigation.' },
+      { id: 'A-10', stage: 'alpha', priority: 'P0', complete: true, title: 'add a desktop error boundary', detail: 'Provides readable, tested recovery without deleting local data.' },
+      { id: 'A-11', stage: 'alpha', priority: 'P0', complete: true, title: 'respect reduced-motion preferences', detail: 'Covers Framer Motion, CSS transitions, core actions, docs, dialogs, themes, and CVD changes.' },
+      { id: 'A-12', stage: 'alpha', priority: 'P0', complete: true, title: 'remove worst startup-only work', detail: 'Lazy-mounted docs and preview/Recharts; the split measured 252.49 KB gzip and the alpha build was 256.41 KB gzip, with a 731-element populated DOM.' },
+      { id: 'A-13', stage: 'alpha', priority: 'P0', complete: true, title: 'cover and fix extraction correctness', detail: 'Extracted testable quantization, activated tests, deduplicated centroids, and handled low distinct-color counts.' },
+      { id: 'A-14', stage: 'alpha', priority: 'P0', complete: true, title: 'cut and verify an alpha candidate', detail: 'Alpha smoke and accessibility verification completed.' },
+      { id: 'B-01', stage: 'beta', priority: 'P0', complete: true, title: 'finish startup code splitting', detail: 'Split optional views and naming data; meet 175 KB gzip JS and 275 KB initial transfer.' },
+      { id: 'B-02', stage: 'beta', priority: 'P0', complete: true, title: 'add accessible pre-React app shell', detail: 'Useful content under 1.5 s and core interactive under 5 s at 400 Kbps + 6x CPU.' },
+      { id: 'B-03', stage: 'beta', priority: 'P0', complete: true, title: 'remove startup layout instability', detail: 'Initialize share state before render; meet CLS below 0.05 and initial DOM below 700.' },
+      { id: 'B-04', stage: 'beta', priority: 'P0', complete: true, title: 'implement reliable offline startup', detail: 'Versioned scoped service worker, app-shell precache, update behavior, and cold/warm offline tests.' },
+      { id: 'B-05', stage: 'beta', priority: 'P0', complete: true, title: 'move extraction off the main thread', detail: 'Worker with transferable buffers and accessible failure/cancel states; longest task below 50 ms.' },
+      { id: 'B-06', stage: 'beta', priority: 'P0', complete: true, title: 'enforce performance budgets in CI', detail: 'Pin Chromium and gate bundle, LCP, CLS, blocking time, and offline navigation.' },
+      { id: 'B-07', stage: 'beta', priority: 'P1', complete: true, title: 'retire shipped-feature test debt', detail: 'Activated 38 cases. Four future gradient cases remain.' },
+      { id: 'B-08', stage: 'beta', priority: 'P1', complete: true, title: 'pin supported Node version', detail: 'Remove local Node 24 versus CI Node 20 drift.' },
+      { id: 'B-09', stage: 'beta', priority: 'P1', title: 'verify native desktop zoom', detail: '#34 covered twelve resized viewports across three engines. Firefox used fallback fonts. Repeat at native 100%, 125%, 150% and 200% zoom.' },
+      { id: 'B-10', stage: 'beta', priority: 'P1', title: 'close alpha feedback and recovery risks', detail: 'Collect human feedback and resolve or explicitly defer P0/P1 reports. Retest #29 recovery with #30 library changes and #35 keyboard fixes. Verify spoken output with real assistive technology.' },
+      { id: 'B-10a', stage: 'beta', priority: 'P0', complete: true, title: 'synchronize repeated redo', detail: 'History keeps colors and IDs together through a blank final entry.' },
+      { id: 'B-11', stage: 'beta', priority: 'P0', title: 'verify integrated public claims', detail: '#32 reviewed competitor sources and revised metadata. Check the ten-color limit and resolve the social artwork promise. Keep unknowns explicit.' },
+      { id: 'B-12', stage: 'beta', priority: 'P0', title: 'verify the combined candidate', detail: 'Record SHA, clean checks including #33 coverage, hosted CI, timed budgets, storage, extraction, offline restart and sibling regressions.' },
+      { id: 'V-01', stage: 'v1', priority: 'P0', complete: true, title: 'stabilize production address', detail: 'Production DNS, root deployment, canonical metadata, and direct app/share navigation were verified. The landing route was removed.' },
       { id: 'V-02', stage: 'v1', priority: 'P0', title: 'finalize release metadata', detail: 'Remove prerelease suffix; align package, changelog, Help/About, tags, and release notes.' },
-      { id: 'V-03', stage: 'v1', priority: 'P0', title: 'close high-severity release issues', detail: 'No P0/P1 data-loss, correctness, accessibility, security, or constrained-device issue remains.' },
-      { id: 'V-04', stage: 'v1', priority: 'P1', title: 'verify repeat-visit caching', detail: 'Use immutable hashed assets where possible, short-lived HTML, and lazy preview fonts.' },
+      { id: 'V-03', stage: 'v1', priority: 'P0', title: 'close high-severity release issues', detail: 'Resolve all P0/P1 data-loss, correctness, accessibility, security and constrained-device issues.' },
+      { id: 'V-04', stage: 'v1', priority: 'P1', title: 'verify repeat-visit caching', detail: '#32 observed 600-second caching on Pages. Verify repeat visits, optional fonts and worker activation after an authorized deployment.' },
       { id: 'V-05', stage: 'v1', priority: 'P1', title: 'run complete release matrix', detail: 'Clean/existing storage in isolated Chromium, plus network/offline, motion modes, and keyboard/pointer; use Helium only if personal state is required.' },
       { id: 'V-06', stage: 'v1', priority: 'P1', title: 're-check external facts', detail: 'Re-verify competitor facts, external links, and privacy/storage/offline claims.' }
     ];
 
     const budgets = [
-      { label: 'initial JavaScript', current: 389, target: 175, currentText: '389 KB gzip', targetText: '≤175 KB gzip', lowerIsBetter: true },
-      { label: 'initial transfer', current: 481, target: 275, currentText: '481 KB', targetText: '≤275 KB', lowerIsBetter: true },
-      { label: 'initial DOM', current: 1246, target: 700, currentText: '1,246 elements', targetText: '<700', lowerIsBetter: true },
-      { label: 'slow-4G LCP', current: 2.55, target: 2.5, currentText: '2.55 s', targetText: '<2.5 s', lowerIsBetter: true },
-      { label: 'slow-4G CLS', current: 0.145, target: 0.05, currentText: '0.10–0.19', targetText: '<0.05', lowerIsBetter: true },
-      { label: 'slow-4G blocking time', current: 96, target: 200, currentText: '86–96 ms', targetText: '<200 ms', lowerIsBetter: true },
-      { label: 'extraction longest task', current: 170, target: 50, currentText: '170 ms', targetText: '<50 ms', lowerIsBetter: true }
+      { label: 'initial JavaScript', current: 172, target: 175, currentText: '172 KB gzip', targetText: '<175 KB gzip', lowerIsBetter: true },
+      { label: 'initial transfer', current: 266, target: 275, currentText: 'about 266 KB', targetText: '<275 KB', lowerIsBetter: true },
+      { label: 'initial DOM', current: 458, target: 700, currentText: '458 elements', targetText: '<700', lowerIsBetter: true },
+      { label: 'slow-4G LCP', current: 1.772, target: 2.5, currentText: '1.772 s', targetText: '<2.5 s', lowerIsBetter: true },
+      { label: 'slow-4G CLS', current: 0, target: 0.05, currentText: '0', targetText: '<0.05', lowerIsBetter: true },
+      { label: 'slow-4G blocking time', current: 185, target: 200, currentText: '185 ms', targetText: '<200 ms', lowerIsBetter: true },
     ];
 
     const profiles = [
@@ -311,7 +320,7 @@
       document.querySelector('#release-path').innerHTML = ['alpha', 'beta', 'v1'].map(stage => {
         const stageTasks = tasks.filter(task => task.stage === stage);
         const complete = stageTasks.filter(task => task.complete).length;
-        return `<article class="stage" data-stage="${stage}"><h3>${labels[stage]}</h3><div class="count">${complete} / ${stageTasks.length}</div><p class="muted">tasks complete</p></article>`;
+        return `<article class="stage" data-stage="${stage}"><h3>${labels[stage]}</h3><div class="count">${complete} / ${stageTasks.length}</div><p class="muted">tasks checked in TODO</p></article>`;
       }).join('');
     }
 
@@ -320,11 +329,11 @@
         const max = Math.max(item.current, item.target);
         const currentWidth = Math.max(2, item.current / max * 100);
         const targetWidth = Math.max(2, item.target / max * 100);
-        const passes = item.lowerIsBetter ? item.current <= item.target : item.current >= item.target;
+        const passes = item.lowerIsBetter ? item.current < item.target : item.current >= item.target;
         return `<div class="bar-row">
           <div class="bar-label"><strong>${escapeHtml(item.label)}</strong><span class="status ${passes ? 'pass' : 'fail'}">${passes ? 'within target' : 'over target'}</span></div>
-          <div class="track" aria-label="${escapeHtml(item.label)}: current ${escapeHtml(item.currentText)}, target ${escapeHtml(item.targetText)}">
-            <div class="bar current" style="width:${currentWidth}%">current ${escapeHtml(item.currentText)}</div>
+          <div class="track" aria-label="${escapeHtml(item.label)}: sample ${escapeHtml(item.currentText)}, target ${escapeHtml(item.targetText)}">
+            <div class="bar current" style="width:${currentWidth}%">sample ${escapeHtml(item.currentText)}</div>
             <div class="bar target" style="width:${targetWidth}%">target ${escapeHtml(item.targetText)}</div>
           </div>
         </div>`;
