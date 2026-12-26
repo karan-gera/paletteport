@@ -13,7 +13,7 @@
     "test:compatibility": "node scripts/compatibility.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "postbuild": "node scripts/build-offline.mjs",
+    "postbuild": "node scripts/check-color-names.mjs && node scripts/build-offline.mjs",
     "test:browser": "node scripts/browser-check.mjs && node scripts/cache-check.mjs"
   },
   "dependencies": {
