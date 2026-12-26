@@ -30,6 +30,15 @@ const TABS: { id: Tab; label: string }[] = [
 
 const CHANGELOG = [
   {
+    version: '0.25',
+    title: 'design system preview',
+    items: [
+      'edit six color roles in separate light and dark previews',
+      'check contrast and apply readable button pairs from the palette',
+      'download both themes as css variables or json design tokens',
+    ],
+  },
+  {
     version: __APP_VERSION__,
     title: 'workspace reliability',
     items: [
@@ -293,6 +302,7 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'page', id: 'edit-mode', label: 'edit mode' },
   { type: 'page', id: 'gradient', label: 'gradient generator' },
   { type: 'page', id: 'preview', label: 'palette preview' },
+  { type: 'page', id: 'design-system', label: 'design system' },
   { type: 'page', id: 'extract', label: 'extract from image' },
   { type: 'page', id: 'color-picker', label: 'color picker' },
   { type: 'page', id: 'color-naming', label: 'color naming' },
@@ -1525,6 +1535,24 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
         </DocArticle>
       )
 
+    case 'design-system':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm leading-relaxed space-y-3 max-w-prose">
+            <p>build light and dark themes from your palette. press <Kbd>f</Kbd> in palette view and choose design system.</p>
+            <h3>assign colors</h3>
+            <p>choose light or dark and set each role. background colors the page, surface fills the card and text appears on both. primary fills the button and on primary colors its label. border outlines the card.</p>
+            <p>black and white help small palettes meet contrast targets. reset restores just the selected theme. closing preview clears both drafts and leaves your palette unchanged.</p>
+            <h3>check contrast</h3>
+            <p>choose a suggested pair to set the button label and fill together. only palette pairs reaching 4.5:1 appear. check the fill against the card after applying a pair.</p>
+            <p>pass means at least 4.5:1 for normal text or 3:1 for the listed interface pairs. these checks cover only the combinations shown.</p>
+            <h3>reuse both themes</h3>
+            <p>download css for variables like <code>--color-primary</code>. light is the default. set <code>data-theme="dark"</code> on a container for dark colors.</p>
+            <p>download json for design tokens grouped by theme. this file is for design tools and cannot restore a palette backup.</p>
+          </div>
+        </DocArticle>
+      )
+
     case 'preview':
       return (
         <DocArticle title={title}>
@@ -1535,6 +1563,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">modes</h3>
             <ul className="list-disc list-inside space-y-1 text-[13px]">
+              <li><strong className="text-foreground font-medium">design system</strong> — edit light and dark roles, check contrast and download tokens</li>
               <li><strong className="text-foreground font-medium">mosaic</strong> — full-screen color bars, one per palette color</li>
               <li><strong className="text-foreground font-medium">title design</strong> — typography layout driven by your palette</li>
               <li><strong className="text-foreground font-medium">ui elements</strong> — shadcn-flavored dashboard mockup powered by color roles</li>

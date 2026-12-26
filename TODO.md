@@ -1,6 +1,6 @@
 # PalettePort release TODO
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 This file is the active release backlog. `AUDIT.md`, `PERFORMANCE_AUDIT.md`,
 `TESTING.md`, and `COMPETITOR_RESEARCH.md` contain the evidence behind it.
@@ -425,6 +425,16 @@ optimistically in this file.
 - [ ] Dependency audit is reviewed.
 - [ ] Public claims, links, license, changelog, and version agree.
 - [ ] Rollback path and service-worker update behavior are documented.
+
+## ✅ Sprint F — design systems
+
+- [x] Build light and dark themes from semantic roles in palette preview.
+  - The editor loads on demand. Drafts survive preview mode switches until close.
+  - Six contrast checks per theme use raw ratios. Suggested button pairs come
+    from palette colors. Black and white are available as role fallbacks.
+  - Both themes export to scoped CSS or grouped JSON tokens separately from
+    existing palette formats. Run `node scripts/design-system-check.mjs` against
+    the default dev server to exercise editing and downloads in isolated Chromium.
 
 ## Maintenance rule
 
