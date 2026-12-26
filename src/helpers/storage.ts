@@ -258,22 +258,37 @@ export function loadPersistedHistory(): { history: PaletteHistorySnapshot[]; ind
   }
 }
 
-export function persistHistory(history: PaletteHistorySnapshot[], index: number): void {
-  if (history.length === 0) return
-  try {
-    const savedAt = Date.now()
-    if (history.length <= MAX_HISTORY_ENTRIES) {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify({ version: 2, history, index, savedAt }))
-      return
+// useHistory replaces the array on edits and keeps it on cursor moves.
+// Keep one serialized payload per session. Always write a fresh timestamp
+// and cursor, even if another tab has replaced the stored history.
+export function createHistoryWriter() {
+  let previous: PaletteHistorySnapshot[] | undefined
+  let payload = ''
+  return (history: PaletteHistorySnapshot[], index: number): void => {
+    if (history.length === 0) return
+    try {
+      const savedAt = Date.now()
+      const trim = history.length - MAX_HISTORY_ENTRIES
+      const cursor = trim > 0 ? Math.max(0, index - trim) : index
+      if (history !== previous) {
+        const capped = trim > 0 ? history.slice(trim) : history
+        payload = JSON.stringify({ version: 2, history: capped, index: cursor, savedAt })
+        previous = history
+        localStorage.setItem(HISTORY_KEY, payload)
+        return
+      }
+      // index and savedAt are the final two fields of the envelope above.
+      const prefix = payload.slice(0, payload.lastIndexOf(',"index":'))
+      localStorage.setItem(HISTORY_KEY, `${prefix},"index":${JSON.stringify(cursor)},"savedAt":${savedAt}}`)
+    } catch (e) {
+      reportStorageFailure()
+      console.warn('[storage] Failed to persist history:', e)
     }
-    const trim = history.length - MAX_HISTORY_ENTRIES
-    const capped = history.slice(trim)
-    const cappedIndex = Math.max(0, index - trim)
-    localStorage.setItem(HISTORY_KEY, JSON.stringify({ version: 2, history: capped, index: cappedIndex, savedAt }))
-  } catch (e) {
-    reportStorageFailure()
-    console.warn('[storage] Failed to persist history:', e)
   }
+}
+
+export function persistHistory(history: PaletteHistorySnapshot[], index: number): void {
+  createHistoryWriter()(history, index)
 }
 
 // Export/Import file format

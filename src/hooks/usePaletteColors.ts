@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useHistory } from '@/hooks/useHistory'
-import { loadPersistedHistory, persistHistory, type PaletteHistorySnapshot } from '@/helpers/storage'
+import { loadPersistedHistory, createHistoryWriter, type PaletteHistorySnapshot } from '@/helpers/storage'
 import {
   generateRelatedColor,
   MAX_COLORS,
@@ -130,9 +130,10 @@ export function usePaletteColors(): UsePaletteColorsReturn {
     if (persistedHistory.shared) clearUrlParams()
   }, [persistedHistory])
 
+  const [persistHistory] = useState(createHistoryWriter)
   useEffect(() => {
     persistHistory(snapshots, historyIndex)
-  }, [snapshots, historyIndex])
+  }, [snapshots, historyIndex, persistHistory])
 
   const addColor = useCallback(() => {
     const base = current ?? []
