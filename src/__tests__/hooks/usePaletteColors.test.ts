@@ -301,3 +301,93 @@ it('renders shared colors and locks on the first render before persisting', () =
     expect(location.search).toBe('')
   } finally { history.replaceState(null, '', '/') }
 })
+
+describe('palette history boundaries', () => {
+  it('ignores stale selection commands before the first color exists', () => {
+    const { result } = renderHook(usePaletteColors)
+    act(() => {
+      result.current.rerollAt(0)
+      result.current.rerollAll()
+      result.current.toggleLockAt(0)
+      result.current.swapColors(0, 0)
+      result.current.reorderColors(0, 0)
+    })
+    expect(result.current.history).toEqual([])
+    act(() => result.current.addPickedColor('#123456'))
+    expect(result.current.history).toEqual([['#123456']])
+    expect(result.current.lockedStates).toEqual([false])
+  })
+
+  it('rejects size-changing edits without altering the undo stack', () => {
+    seedHistory([['#112233']])
+    const { result } = renderHook(usePaletteColors)
+    expect(() => result.current.commitColorValues([])).toThrow(/unchanged palette size/)
+    expect(result.current.history).toEqual([['#112233']])
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  it('replaces both history directions and defaults missing locks to unlocked', () => {
+    seedHistory([['#000000'], ['#112233', '#445566'], ['#ffffff']], 1)
+    const { result } = renderHook(usePaletteColors)
+    act(() => result.current.toggleLockAt(1))
+    const colors = ['#abcdef', '#123456', '#654321']
+    act(() => result.current.replacePalette(colors, [true]))
+    expect(result.current.history).toEqual([colors])
+    expect(result.current).toMatchObject({
+      historyIndex: 0, canUndo: false, canRedo: false, lockedStates: [true, false, false],
+    })
+    expect(new Set(result.current.colorIds).size).toBe(3)
+  })
+
+  it('adds generated colors until full without creating an extra undo step', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const { result } = renderHook(usePaletteColors)
+    act(() => result.current.addColor())
+    expect(result.current.current).toEqual(['#7fffff'])
+    act(() => result.current.toggleLockAt(0))
+    const firstId = result.current.colorIds[0]
+    for (let i = 1; i <= MAX_COLORS; i++) act(() => result.current.addColor())
+    expect(result.current.history).toHaveLength(MAX_COLORS)
+    expect(result.current.current).toHaveLength(MAX_COLORS)
+    expect(new Set(result.current.colorIds).size).toBe(MAX_COLORS)
+    expect(result.current.colorIds[0]).toBe(firstId)
+    expect(result.current.lockedStates[0]).toBe(true)
+  })
+
+  it('keeps surviving ids when deletion leaves the row boundary unchanged', () => {
+    const colors = Array.from({ length: 8 }, (_, i) => `#00000${i}`)
+    seedHistory([colors])
+    const { result } = renderHook(usePaletteColors)
+    const ids = result.current.colorIds
+    act(() => result.current.toggleLockAt(4))
+    act(() => result.current.deleteAt(0))
+    expect(result.current.colorIds).toEqual(ids.slice(1))
+    expect(result.current.lockedStates[3]).toBe(true)
+  })
+
+  it('uses a locked reference on relationship change and skips a fully locked reroll', () => {
+    seedHistory([['#000000', '#ff0000']])
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const { result } = renderHook(usePaletteColors)
+    act(() => result.current.toggleLockAt(1))
+    act(() => result.current.handleRelationshipChange('complementary'))
+    expect(result.current.current).toEqual(['#0df2f2', '#ff0000'])
+    act(() => result.current.toggleLockAt(0))
+    act(() => result.current.rerollAll())
+    expect(result.current.history).toHaveLength(2)
+  })
+
+  it('rerolls unlocked complements around a fresh seed in a single undo step', () => {
+    seedHistory([['#112233', '#445566', '#778899']])
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const { result } = renderHook(usePaletteColors)
+    act(() => result.current.handleRelationshipChange('complementary'))
+    const previous = result.current.current
+    // Choose red for the seed and keep all saturation/lightness jitter at zero.
+    random.mockReturnValueOnce(0xff0000 / 0xffffff)
+    act(() => result.current.rerollAll())
+    expect(result.current.current).toEqual(['#ff0000', '#0df2f2', '#0df2f2'])
+    act(() => result.current.undo())
+    expect(result.current.current).toEqual(previous)
+  })
+})

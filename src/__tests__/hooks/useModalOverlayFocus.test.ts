@@ -97,3 +97,43 @@ describe('useModalOverlayFocus', () => {
     unmount()
   })
 })
+
+it('recovers escaped focus in either direction and skips hidden controls', () => {
+  const outside = document.createElement('button')
+  document.body.append(outside)
+  const { overlay, first, last } = createOverlay()
+  const hidden = document.createElement('button')
+  hidden.hidden = true
+  overlay.prepend(hidden)
+  const excluded = document.createElement('button')
+  excluded.setAttribute('aria-hidden', 'true')
+  overlay.append(excluded)
+  first.focus()
+  const { unmount } = renderOverlayHook(overlay)
+  outside.focus()
+  expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(false)
+  expect(first).toHaveFocus()
+  outside.focus()
+  expect(fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })).toBe(false)
+  expect(last).toHaveFocus()
+  unmount()
+  expect(last).toHaveFocus()
+})
+
+it('leaves ordinary keystrokes and internal tab movement to the browser', () => {
+  const { overlay, last } = createOverlay()
+  const { unmount, onClose } = renderOverlayHook(overlay)
+  expect(fireEvent.keyDown(document, { key: 'Enter' })).toBe(true)
+  expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(true)
+  last.focus()
+  expect(fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })).toBe(true)
+  expect(onClose).not.toHaveBeenCalled()
+  unmount()
+})
+
+it('does not intercept escape before the overlay mounts', () => {
+  const onClose = vi.fn()
+  renderHook(() => useModalOverlayFocus({ onClose }))
+  expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true)
+  expect(onClose).not.toHaveBeenCalled()
+})
