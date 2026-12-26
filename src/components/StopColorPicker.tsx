@@ -45,10 +45,18 @@ export default function StopColorPicker({
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [onClose])
 
+  // Keyboard users enter the panel from the selected stop.
+  useEffect(() => {
+    containerRef.current?.querySelector('input')?.focus()
+  }, [stop.id])
+
   // Close on Escape
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      document.querySelector<HTMLElement>('[data-stop-position][aria-expanded="true"]')?.focus()
+      onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -71,6 +79,11 @@ export default function StopColorPicker({
   return (
     <div
       ref={containerRef}
+      role="dialog"
+      aria-label="gradient stop color"
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) onClose()
+      }}
       className={[
         'absolute top-14 z-50 w-64',
         'bg-background border border-border rounded-lg shadow-lg p-3',
@@ -94,6 +107,7 @@ export default function StopColorPicker({
               ].join(' ')}
               style={{ backgroundColor: entry.hex }}
               onClick={() => onPickPalette(entry.colorId, entry.hex)}
+              aria-pressed={isActive}
               aria-label={`pick ${entry.hex}`}
             />
           )
@@ -119,14 +133,13 @@ export default function StopColorPicker({
             : 'border-border focus:ring-foreground/30',
         ].join(' ')}
         onChange={e => handleHexChange(e.target.value)}
-        onKeyDown={e => {
-          if (e.key === 'Escape') onClose()
-        }}
+        aria-label="stop hex"
+        aria-invalid={hexError}
         placeholder="#000000"
         spellCheck={false}
       />
       {hexError && (
-        <p className="font-mono text-[10px] text-destructive -mt-2 mb-2 lowercase">
+        <p role="alert" className="font-mono text-[10px] text-destructive -mt-2 mb-2 lowercase">
           invalid hex
         </p>
       )}

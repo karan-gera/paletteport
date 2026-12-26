@@ -14,13 +14,6 @@ function toBar(value: number, width = 10): string {
   return '\u2588'.repeat(filled) + '\u2591'.repeat(width - filled)
 }
 
-function scoreColor(score: number): string {
-  if (score >= 80) return 'text-green-500'
-  if (score >= 55) return 'text-yellow-500'
-  if (score >= 35) return 'text-orange-500'
-  return 'text-red-500'
-}
-
 export default function HarmonyScore({ colors, expanded, onToggle }: HarmonyScoreProps) {
   const result = useMemo(() => calculateHarmonyScore(colors), [colors])
 
@@ -31,20 +24,22 @@ export default function HarmonyScore({ colors, expanded, onToggle }: HarmonyScor
       <Button
         variant="ghost"
         size="sm"
+        aria-expanded={expanded}
         onClick={onToggle}
         className="font-mono text-xs text-muted-foreground hover:text-foreground gap-2 h-7"
       >
         harmony
         {colors.length > 1 && (
-          <span className={scoreColor(result.score)}>{result.label}</span>
+          <span className="text-foreground">{result.label}</span>
         )}
         {colors.length > 1 && (
-          <span className="text-muted-foreground/50 tabular-nums">{result.score}/100</span>
+          <span className="text-muted-foreground tabular-nums">{result.score}/100</span>
         )}
         {expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
       </Button>
 
       <div
+        inert={!expanded}
         className={[
           'overflow-hidden transition-all duration-300 ease-out reduced-motion-instant',
           expanded ? 'max-h-32 opacity-100 mt-1' : 'max-h-0 opacity-0',
@@ -52,25 +47,25 @@ export default function HarmonyScore({ colors, expanded, onToggle }: HarmonyScor
       >
         <div className="pb-2 flex flex-col gap-1">
           {colors.length <= 1 ? (
-            <p className="font-mono text-xs text-muted-foreground/50 lowercase">
+            <p className="font-mono text-xs text-muted-foreground lowercase">
               add more colors to score harmony
             </p>
           ) : (
             <>
-              <div className="font-mono text-xs text-muted-foreground/70 lowercase flex items-baseline gap-2">
+              <div className="font-mono text-xs text-muted-foreground lowercase flex items-baseline gap-2">
                 <span className="w-[9ch] shrink-0">hue quality</span>
-                <span className="tracking-tight">{toBar(result.metrics.hueQuality)}</span>
-                <span className="text-muted-foreground/50 tabular-nums w-[3ch] text-right">{result.metrics.hueQuality}</span>
+                <span aria-hidden="true" className="tracking-tight">{toBar(result.metrics.hueQuality)}</span>
+                <span className="text-muted-foreground tabular-nums w-[3ch] text-right">{result.metrics.hueQuality}</span>
               </div>
-              <div className="font-mono text-xs text-muted-foreground/70 lowercase flex items-baseline gap-2">
+              <div className="font-mono text-xs text-muted-foreground lowercase flex items-baseline gap-2">
                 <span className="w-[9ch] shrink-0">sat. consist</span>
-                <span className="tracking-tight">{toBar(result.metrics.satConsistency)}</span>
-                <span className="text-muted-foreground/50 tabular-nums w-[3ch] text-right">{result.metrics.satConsistency}</span>
+                <span aria-hidden="true" className="tracking-tight">{toBar(result.metrics.satConsistency)}</span>
+                <span className="text-muted-foreground tabular-nums w-[3ch] text-right">{result.metrics.satConsistency}</span>
               </div>
-              <div className="font-mono text-xs text-muted-foreground/70 lowercase flex items-baseline gap-2">
+              <div className="font-mono text-xs text-muted-foreground lowercase flex items-baseline gap-2">
                 <span className="w-[9ch] shrink-0">lightness</span>
-                <span className="tracking-tight">{toBar(result.metrics.lightnessRange)}</span>
-                <span className="text-muted-foreground/50 tabular-nums w-[3ch] text-right">{result.metrics.lightnessRange}</span>
+                <span aria-hidden="true" className="tracking-tight">{toBar(result.metrics.lightnessRange)}</span>
+                <span className="text-muted-foreground tabular-nums w-[3ch] text-right">{result.metrics.lightnessRange}</span>
               </div>
             </>
           )}

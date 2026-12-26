@@ -1,3 +1,4 @@
+import { useContrastScroll } from '@/hooks/useContrastScroll'
 import { lazySurface } from '@/components/lazySurface'
 import { Suspense, useState, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
@@ -16,6 +17,7 @@ type ContrastCheckerProps = {
 
 const ContrastChecker = forwardRef<ContrastCheckerHandle, ContrastCheckerProps>(
 function ContrastChecker({ colors, expanded, onToggle }, ref) {
+  const resultsRef = useContrastScroll(expanded)
   const [activeTab, setActiveTab] = useState<string>(TAB_VALUES[0])
 
   const cycleTab = useCallback(() => {
@@ -38,6 +40,7 @@ function ContrastChecker({ colors, expanded, onToggle }, ref) {
       <Button
         variant="ghost"
         size="sm"
+        aria-expanded={expanded}
         onClick={onToggle}
         className="font-mono text-xs text-muted-foreground hover:text-foreground gap-1.5 h-7"
       >
@@ -52,7 +55,9 @@ function ContrastChecker({ colors, expanded, onToggle }, ref) {
       >
         {expanded && (
           <Suspense fallback={<span role="status">loading contrast…</span>}>
-            <ContrastResults colors={colors} activeTab={activeTab} setActiveTab={setActiveTab} />
+            <div ref={resultsRef}>
+              <ContrastResults colors={colors} activeTab={activeTab} setActiveTab={setActiveTab} />
+            </div>
           </Suspense>
         )}
       </div>

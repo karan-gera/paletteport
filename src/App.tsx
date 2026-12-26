@@ -375,7 +375,7 @@ function App() {
                     transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
                     className="relative w-full flex justify-center"
                   >
-                    <div className={`transition-all duration-300 ease-out reduced-motion-instant ${
+                    <div inert={variationsIndex !== null} className={`transition-all duration-300 ease-out reduced-motion-instant ${
                       variationsIndex !== null
                         ? 'opacity-0 scale-[0.98] pointer-events-none absolute'
                         : 'opacity-100 scale-100'

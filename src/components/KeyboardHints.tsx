@@ -76,6 +76,7 @@ export default function KeyboardHints({ visible, onToggle, colorCount }: Keyboar
       <Button
         variant="ghost"
         size="sm"
+        aria-expanded={visible}
         onClick={onToggle}
         className="font-mono text-xs text-muted-foreground hover:text-foreground gap-1.5 h-7 pointer-events-auto"
       >

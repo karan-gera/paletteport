@@ -86,6 +86,7 @@ export default function PaletteHistory({ history, currentIndex, expanded, onTogg
       <Button
         variant="ghost"
         size="sm"
+        aria-expanded={expanded}
         onClick={onToggle}
         className="font-mono text-xs text-muted-foreground hover:text-foreground gap-1.5 h-7 lowercase"
       >

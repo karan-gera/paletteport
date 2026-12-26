@@ -147,7 +147,9 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
       >
-        <div
+        <button
+          type="button"
+          aria-label={imageSrc ? 'choose another image' : 'browse for an image'}
           className={[
             'absolute inset-0 flex flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors duration-200 cursor-pointer gap-3 p-8 text-center select-none overflow-hidden',
             isDragging
@@ -167,33 +169,33 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
             />
           ) : (
             <>
-              <div className="flex items-center gap-2 text-muted-foreground">
+              <span className="flex items-center gap-2 text-muted-foreground">
                 <Upload className="size-5" />
                 <ImageIcon className="size-5" />
-              </div>
-              <p className="font-mono text-sm text-muted-foreground lowercase">
+              </span>
+              <span className="font-mono text-sm text-muted-foreground lowercase">
                 drop an image here, or click to browse
-              </p>
-              <p className="font-mono text-[11px] text-muted-foreground/50 lowercase">
+              </span>
+              <span className="font-mono text-[11px] text-muted-foreground lowercase">
                 png, jpg, gif, webp, svg — dominant colors extracted client-side
-              </p>
+              </span>
             </>
           )}
-        </div>
+        </button>
       </motion.div>
 
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        className="sr-only"
+        hidden
         onChange={handleFileChange}
       />
 
       {/* Loading */}
       {isExtracting && (
         <motion.p
-          className="font-mono text-xs text-muted-foreground lowercase animate-pulse"
+          className="font-mono text-xs text-muted-foreground lowercase motion-safe:animate-pulse"
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
         >
@@ -234,12 +236,19 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
                 <button
                   key={i}
                   type="button"
+                  aria-pressed={isSel}
+                  onClick={event => {
+                    // Pointer selection already happened on mousedown.
+                    if (event.detail === 0) setSelected(previous => {
+                      const next = new Set(previous)
+                      if (next.has(i)) next.delete(i)
+                      else next.add(i)
+                      return next
+                    })
+                  }}
                   onMouseDown={e => handleSwatchMouseDown(i, e)}
                   onMouseEnter={() => handleSwatchMouseEnter(i)}
-                  className={[
-                    'flex flex-col items-center gap-1.5 transition-all duration-150 reduced-motion-instant',
-                    isSel ? 'opacity-100' : 'opacity-35',
-                  ].join(' ')}
+                  className="flex flex-col items-center gap-1.5 transition-all duration-150 reduced-motion-instant"
                   aria-label={hex}
                 >
                   <div
@@ -247,7 +256,7 @@ export default function ExtractView({ onAddColors }: ExtractViewProps) {
                       'size-12 rounded-md border transition-all duration-150 reduced-motion-instant',
                       isSel
                         ? 'border-foreground/40 ring-2 ring-foreground ring-offset-2 ring-offset-background scale-105'
-                        : 'border-border',
+                        : 'border-border opacity-35',
                     ].join(' ')}
                     style={{ backgroundColor: hex }}
                   />
