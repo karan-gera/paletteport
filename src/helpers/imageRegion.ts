@@ -12,10 +12,11 @@ export function dragRegion(x1: number, y1: number, x2: number, y2: number): Imag
 }
 
 export function samplingRect(width: number, height: number, region: ImageRegion) {
-  const x = Math.floor(width * region.left / 100)
-  const y = Math.floor(height * region.top / 100)
-  const sourceWidth = Math.ceil(width * region.right / 100) - x
-  const sourceHeight = Math.ceil(height * region.bottom / 100) - y
+  // Scale integer tenths so 32.3% of 1000 doesn't floor to pixel 322.
+  const x = Math.floor(width * Math.round(region.left * 10) / 1000)
+  const y = Math.floor(height * Math.round(region.top * 10) / 1000)
+  const sourceWidth = Math.ceil(width * Math.round(region.right * 10) / 1000) - x
+  const sourceHeight = Math.ceil(height * Math.round(region.bottom * 10) / 1000) - y
   const scale = Math.min(1, 150 / Math.max(sourceWidth, sourceHeight))
   return {
     x, y, sourceWidth, sourceHeight,

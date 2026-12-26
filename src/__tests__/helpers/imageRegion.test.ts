@@ -24,6 +24,12 @@ describe('image regions', () => {
     })
   })
 
+  it('keeps decimal percentages on exact pixel boundaries', () => {
+    expect(samplingRect(1000, 1000, { left: 32.3, top: 32.3, right: 32.4, bottom: 32.4 })).toEqual({
+      x: 323, y: 323, sourceWidth: 1, sourceHeight: 1, width: 1, height: 1,
+    })
+  })
+
   it('covers partial edge pixels and keeps very thin crops drawable', () => {
     expect(samplingRect(3, 3000, { left: 99.9, top: 50, right: 100, bottom: 100 })).toEqual({
       x: 2, y: 1500, sourceWidth: 1, sourceHeight: 1500, width: 1, height: 150,

@@ -80,7 +80,7 @@ export function RegionControls({ region, onExtract, onBrowse }: Props & { onBrow
           form.current?.reset()
           onExtract(wholeImage)
         }}>whole image</Button>
-        <Button size="sm" variant="outline" onClick={onBrowse}>choose another image</Button>
+        <Button size="sm" variant="outline" onClick={onBrowse}>replace image</Button>
       </div>
       <details>
         <summary className="cursor-pointer">region bounds (%)</summary>

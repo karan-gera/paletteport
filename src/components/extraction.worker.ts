@@ -1,10 +1,10 @@
 import { samplingRect, type ImageRegion } from '@/helpers/imageRegion'
-import { quantizeImagePixels, sampleImagePixels } from '@/helpers/extractFromImage'
+import { quantizeCrop } from '@/helpers/extractFromImage'
 
 self.onmessage = async ({ data }: MessageEvent<Uint8ClampedArray | { bytes: ArrayBuffer; type: string; region: ImageRegion }>) => {
   try {
     if (data instanceof Uint8ClampedArray) {
-      self.postMessage(quantizeImagePixels(sampleImagePixels(data), 10))
+      self.postMessage(quantizeCrop(data))
       return
     }
     const bitmap = await createImageBitmap(new Blob([data.bytes], { type: data.type }))
@@ -14,7 +14,7 @@ self.onmessage = async ({ data }: MessageEvent<Uint8ClampedArray | { bytes: Arra
     ctx.drawImage(bitmap, x, y, sourceWidth, sourceHeight, 0, 0, width, height)
     bitmap.close()
     const pixels = ctx.getImageData(0, 0, width, height).data
-    self.postMessage(quantizeImagePixels(sampleImagePixels(pixels), 10))
+    self.postMessage(quantizeCrop(pixels))
   } catch {
     self.postMessage([])
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deduplicateCentroids,
   quantizeImagePixels,
+  quantizeCrop,
   sampleImagePixels,
   type RGB,
   type WeightedColor,
@@ -190,5 +191,17 @@ describe('quantizeImagePixels', () => {
     { name: 'non-finite colors', input: pixels([255, 0, 0, 255]), count: Number.NaN },
   ])('returns an empty palette for $name', ({ input, count }) => {
     expect(quantizeImagePixels(input, count)).toEqual([])
+  })
+})
+
+describe('quantizeCrop', () => {
+  it('keeps a single visible pixel after a transparent pixel', () => {
+    expect(quantizeCrop(pixels([0, 0, 0, 0], [255, 0, 0, 255]))).toEqual(['#ff0000'])
+  })
+
+  it('uses the existing stride above the sample budget', () => {
+    const input = new Uint8ClampedArray(150 * 150 * 4)
+    input.set([255, 0, 0, 255, 0, 255, 0, 255])
+    expect(quantizeCrop(input)).toEqual(['#ff0000'])
   })
 })
