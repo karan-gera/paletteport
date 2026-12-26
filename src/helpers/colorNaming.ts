@@ -11,12 +11,15 @@ function oklabDistanceSq(a: Oklab, b: Oklab): number {
   return dL * dL + da * da + db * db
 }
 
-// Pre-compute Oklab values for the ~4K best-of color names at module load
-const colorDb = colornames.map((entry) => ({
-  name: entry.name,
-  hex: entry.hex,
-  lab: hexToOklab(entry.hex),
-}))
+// Keep coordinates contiguous for the full scan. Float64 preserves JS number
+// precision, and source order keeps the first name on equal distances.
+const coordinates = new Float64Array(colornames.length * 3)
+colornames.forEach(({ hex }, i) => {
+  const { L, a, b } = hexToOklab(hex)
+  coordinates[i * 3] = L
+  coordinates[i * 3 + 1] = a
+  coordinates[i * 3 + 2] = b
+})
 
 // CSS named colors (148 entries) for optional annotation
 const CSS_NAMED_COLORS: { name: string; hex: string }[] = [
@@ -191,13 +194,16 @@ export function getColorName(hex: string): ColorNameResult {
   const lab = hexToOklab(hex)
 
   // Find nearest color name
-  let bestName = colorDb[0].name
+  let bestIndex = 0
   let bestDist = Infinity
-  for (const entry of colorDb) {
-    const dist = oklabDistanceSq(lab, entry.lab)
+  for (let i = 0; i < coordinates.length; i += 3) {
+    const dL = lab.L - coordinates[i]
+    const da = lab.a - coordinates[i + 1]
+    const db = lab.b - coordinates[i + 2]
+    const dist = dL * dL + da * da + db * db
     if (dist < bestDist) {
       bestDist = dist
-      bestName = entry.name
+      bestIndex = i / 3
     }
   }
 
@@ -213,7 +219,7 @@ export function getColorName(hex: string): ColorNameResult {
   }
 
   const result: ColorNameResult = {
-    name: bestName,
+    name: colornames[bestIndex].name,
     cssName: bestCssDist < CSS_MATCH_THRESHOLD_SQ ? cssName : null,
   }
   if (nameCache.size >= NAME_CACHE_LIMIT) nameCache.delete(nameCache.keys().next().value!)
