@@ -12,10 +12,12 @@ import {
   removeCollection,
   loadPersistedHistory,
   persistHistory,
+  createHistoryWriter,
   mergePalettes,
   importPalettesFromFile,
   exportAllPalettes,
 } from '@/helpers/storage'
+import { hasStorageFailure } from '@/helpers/preferences'
 import type { SavedPalette } from '@/helpers/storage'
 
 // localStorage is provided by jsdom and cleared in setup.ts afterEach
@@ -248,6 +250,63 @@ describe('persisted history', () => {
       savedAt: 123456,
     })
     vi.restoreAllMocks()
+  })
+
+  it('rewrites fresh metadata and the full session on navigation after an external write', () => {
+    const write = createHistoryWriter()
+    const key = 'color-palette:history'
+    const history = [
+      { colors: ['#111111'], ids: ['a,"index":1'] },
+      { colors: ['#222222'], ids: ['b'] },
+    ]
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100)
+    try {
+      write(history, 1)
+      localStorage.setItem(key, 'other tab')
+      for (const [index, savedAt] of [[0, 101], [1, 102], [0, 103]]) {
+        now.mockReturnValue(savedAt)
+        write(history, index)
+        expect(localStorage.getItem(key)).toBe(JSON.stringify({ version: 2, history, index, savedAt }))
+      }
+      const branch = [history[0], { colors: ['#333333'], ids: ['c'] }]
+      write(branch, 1)
+      write(branch, 0)
+      expect(loadPersistedHistory()).toEqual({ history: branch, index: 0 })
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('reports quota failures on cached navigation and retries the next write', () => {
+    const write = createHistoryWriter()
+    const history = [{ colors: ['#111111'], ids: ['a'] }, { colors: ['#222222'], ids: ['b'] }]
+    write(history, 1)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    })
+    try {
+      expect(hasStorageFailure()).toBe(false)
+      write(history, 0)
+      expect(hasStorageFailure()).toBe(true)
+      expect(loadPersistedHistory()?.index).toBe(1)
+      write(history, 0)
+      expect(loadPersistedHistory()?.index).toBe(0)
+      expect(setItem).toHaveBeenCalledTimes(2)
+    } finally {
+      setItem.mockRestore()
+      warn.mockRestore()
+    }
+  })
+
+  it('keeps the capped window and shifts the cursor on repeated navigation', () => {
+    const write = createHistoryWriter()
+    const history = Array.from({ length: 2050 }, (_, i) => ({ colors: ['#111111'], ids: [String(i)] }))
+    write(history, 2049)
+    write(history, 1)
+    expect(loadPersistedHistory()?.index).toBe(0)
+    write(history, 2048)
+    expect(loadPersistedHistory()).toEqual({ history: history.slice(2), index: 2046 })
   })
 
   it('round-trips versioned snapshots without changing their ids', () => {
