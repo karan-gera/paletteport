@@ -4,6 +4,15 @@ import { describe, it, expect } from 'vitest'
 import { getColorName } from '@/helpers/colorNaming'
 
 describe('getColorName', () => {
+  it('preserves full precision near a boundary with Vaporwave Blue', () => {
+    expect(getColorName('#33e3f1')).toEqual({ name: 'Brain Freeze', cssName: null })
+  })
+
+  it('keeps the first CSS alias on exact ties', () => {
+    expect(getColorName('#00ffff').cssName).toBe('aqua')
+    expect(getColorName('#ff00ff').cssName).toBe('fuchsia')
+  })
+
   it('always returns a non-empty name string', () => {
     const colors = ['#ff0000', '#00ff00', '#0000ff', '#000000', '#ffffff', '#808080']
     for (const hex of colors) {
