@@ -24,11 +24,21 @@ const shared = base + '?colors=' + colors
 
 async function fits(locator) {
   await locator.waitFor()
-  assert.ok(await locator.evaluate(el => {
-    const rect = el.getBoundingClientRect()
-    return rect.left >= -1 && rect.right <= innerWidth + 1 && rect.top >= -1 &&
-      rect.bottom <= innerHeight + 1 && el.scrollWidth <= el.clientWidth + 1
-  }), 'clipped ' + locator)
+  const element = await locator.elementHandle()
+  await element.evaluate(async el => {
+    await document.fonts.ready
+    await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
+  })
+  await element.waitForElementState('stable')
+  const bounds = await element.evaluate(el => {
+    const { left, right, top, bottom } = el.getBoundingClientRect()
+    return { left, right, top, bottom, innerWidth, innerHeight,
+      scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }
+  })
+  await element.dispose()
+  assert.ok(bounds.left >= -1 && bounds.right <= bounds.innerWidth + 1 && bounds.top >= -1 &&
+    bounds.bottom <= bounds.innerHeight + 1 && bounds.scrollWidth <= bounds.clientWidth + 1,
+    'clipped ' + locator + ' ' + JSON.stringify(bounds))
 }
 
 async function shortcuts(page) {
@@ -45,6 +55,13 @@ async function shortcuts(page) {
     await page.getByRole('button', { name: /^hide/ }).focus()
     await page.keyboard.press('Shift+Tab')
     assert.ok(await panel.evaluate(el => el === document.activeElement), 'tab into shortcuts')
+    // WebKit can paint the focus outline on the next frame.
+    await page.waitForFunction(el => {
+      const style = getComputedStyle(el)
+      return document.documentElement.dataset.theme === 'light' &&
+        style.outlineStyle === 'solid' && style.outlineWidth === '2px' &&
+        style.outlineColor === getComputedStyle(document.body).color
+    }, element)
     assert.ok(await panel.evaluate(el => el.scrollHeight > el.clientHeight))
     await page.keyboard.press('End')
     await page.waitForFunction(el => el.scrollTop > 0 &&
@@ -63,18 +80,27 @@ async function shortcuts(page) {
 }
 
 async function openLibrary(page) {
-  const dialog = page.getByRole('dialog')
+  const save = page.getByRole('dialog', { name: 'save palette' })
   await page.getByRole('button', { name: 'save', exact: true }).click()
-  const name = dialog.locator('#save-palette-name')
+  const name = save.locator('#save-palette-name')
   await name.fill('zoom check')
   await name.press('Enter')
-  await dialog.waitFor({ state: 'hidden' })
+  await save.waitFor({ state: 'hidden' })
+  // Change the workspace so a successful load must restore the saved palette.
+  await page.getByRole('button', { name: 'add color' }).click()
+  const sixth = page.locator('[data-palette-color-id]').nth(5)
+  await sixth.waitFor()
+  const dialog = page.getByRole('dialog', { name: 'open palette' })
   await page.getByRole('button', { name: 'open', exact: true }).click()
   await fits(dialog)
   await fits(dialog.locator('[data-slot="dialog-close"]'))
   await dialog.getByText('zoom check', { exact: true }).waitFor()
-  await dialog.getByRole('button', { name: 'close', exact: true }).first().click()
+  await dialog.getByRole('button', { name: 'load', exact: true }).click()
   await dialog.waitFor({ state: 'hidden' })
+  await sixth.waitFor({ state: 'detached' })
+  const restored = await page.locator('#palette-container .cvd-color').evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('aria-label')))
+  assert.deepEqual(restored, colors.split('-').map(hex => 'unlock color #' + hex))
 }
 
 async function gradientExport(page) {
@@ -92,11 +118,11 @@ async function gradientExport(page) {
 
 async function workspace(page) {
   const button = name => page.getByRole('button', { name, exact: true })
-  const dialog = page.getByRole('dialog')
+  const welcome = page.getByRole('dialog', { name: /welcome to/i })
   await page.goto(base)
-  await fits(dialog)
+  await fits(welcome)
   await button('start exploring').click()
-  await dialog.waitFor({ state: 'hidden' })
+  await welcome.waitFor({ state: 'hidden' })
   await page.keyboard.press('a')
   await page.locator('[data-palette-color-id]').waitFor()
   await page.goto(shared + '&locked=0-0-0-0-0')
@@ -137,13 +163,14 @@ async function workspace(page) {
   await page.locator('[data-palette-color-id]').nth(5).waitFor()
   await page.keyboard.press('z')
   await page.locator('[data-palette-color-id]').nth(5).waitFor({ state: 'detached' })
-  await button('lock color #123456').click()
-  await button('unlock color #123456').waitFor()
+  await button('unlock color #123456').click()
+  await button('lock color #123456').waitFor()
   await button('share').click()
   await page.getByText('link copied to clipboard!', { exact: true }).first().waitFor()
   if (page.context().browser().browserType() === chromium) {
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), shared + '&locked=1-0-0-0-0')
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), shared + '&locked=0-1-1-1-1')
   }
+  const dialog = page.getByRole('dialog', { name: 'export palette' })
   await button('export').click()
   await fits(dialog)
   const [download] = await Promise.all([
@@ -152,8 +179,10 @@ async function workspace(page) {
   ])
   assert.equal(download.suggestedFilename(), 'palette.ase')
   assert.equal((await readFile(await download.path())).toString('ascii', 0, 4), 'ASEF')
+  const confirmation = page.getByRole('dialog', { name: 'export complete' })
+  await confirmation.waitFor()
   await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  await confirmation.waitFor({ state: 'hidden' })
 
   for (const mode of ['deuteranopia', 'protanopia', 'tritanopia', 'achromatopsia']) {
     await page.keyboard.press('Shift+t')
@@ -165,7 +194,7 @@ async function workspace(page) {
   await page.reload()
   await swatch.waitFor()
   assert.equal(await page.locator('html').getAttribute('data-cvd'), 'achromatopsia')
-  assert.equal(await dialog.count(), 0)
+  assert.equal(await page.getByRole('dialog').count(), 0)
   for (const [view, target] of [
     ['gradient', page.getByLabel('gradient angle in degrees')],
     ['extract', page.locator('input[type=file]')],
@@ -204,7 +233,7 @@ try {
       for (const zoom of [100, 125, 150, 200]) {
         const viewport = { width: Math.round(128000 / zoom), height: Math.round(80000 / zoom) }
         console.log(zoom + '% equivalent', viewport)
-        const context = await browser.newContext({ viewport, reducedMotion: 'reduce' })
+        const context = await browser.newContext({ viewport, colorScheme: 'light', reducedMotion: 'reduce' })
         context.setDefaultTimeout(30000)
         if (engine === chromium) await context.grantPermissions(['clipboard-read', 'clipboard-write'])
         const page = await context.newPage()

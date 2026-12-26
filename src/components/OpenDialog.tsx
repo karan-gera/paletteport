@@ -417,7 +417,7 @@ export default function OpenDialog({
           <motion.div
             layout={!prefersReducedMotion}
             transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 36 }}
-            className="grid overflow-hidden"
+            className="grid min-h-min overflow-hidden"
           >
             {/* Tag filter chips — no inner AnimatePresence; the outer layout handles height */}
             {visibleTags.length > 0 && (

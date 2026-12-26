@@ -62,7 +62,7 @@ export default function KeyboardHints({ visible, onToggle, colorCount }: Keyboar
         aria-hidden={!visible}
         tabIndex={visible ? 0 : undefined}
         inert={!visible}
-        className={`flex w-max max-w-[calc(100vw-2rem)] flex-wrap gap-5 px-4 py-3 bg-card border rounded-lg shadow-lg transition-all duration-300 ease-out reduced-motion-instant overflow-y-auto max-h-[calc(100vh-8rem)] pointer-events-auto ${
+        className={`focus-visible:outline-2 focus-visible:outline-foreground flex w-max max-w-[calc(100vw-2rem)] flex-wrap gap-5 px-4 py-3 bg-card border rounded-lg shadow-lg transition-all duration-300 ease-out reduced-motion-instant overflow-y-auto max-h-[calc(100vh-8rem)] pointer-events-auto ${
           visible
             ? 'opacity-100 translate-y-0'
             : 'opacity-0 translate-y-2 pointer-events-none'
