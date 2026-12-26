@@ -1,6 +1,6 @@
 # PalettePort release TODO
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 This file is the active release backlog. `AUDIT.md`, `PERFORMANCE_AUDIT.md`,
 `TESTING.md`, and `COMPETITOR_RESEARCH.md` contain the evidence behind it.
@@ -10,7 +10,7 @@ Update this file when work lands; do not add duplicate speculative plans here.
 ## Status conventions
 
 - `[ ]` open
-- `[x]` verified complete in the current release branch
+- `[x]` implemented on the named branch with local evidence. A checked item does not imply merge, hosted CI success or deployment
 - **P0** blocks the named release
 - **P1** should land in the named release; moving it requires a written decision
 - **P2** may move without blocking the release
@@ -18,39 +18,41 @@ Update this file when work lands; do not add duplicate speculative plans here.
 
 ## Current state
 
-### Verified foundations
+### Desktop beta sprint · 2026-12-25
 
-- [x] Core desktop workflows operate: generate, lock, reroll, relationships,
-      undo/redo, save/open, restore, share, export, gradient, and extraction.
-- [x] Core accessibility pass: modal semantics and focus behavior, accessible
-      control names and labels, closed-overlay isolation, and unique CVD filter IDs.
-- [x] Preview fonts are installed locally and bundled; the app makes no runtime
-      Google Fonts request.
-- [x] Pull-request and deployment workflows run lint, coverage, tests, and build.
-- [x] Isolated/headless Chromium is the default test browser; use Helium only when
-      existing personal-browser state is required. Never use Waterfox.
-- [x] Audit records are persisted in `AUDIT.md`, `PERFORMANCE_AUDIT.md`, and
-      `COMPETITOR_RESEARCH.md`.
+The public site was observed on `0.23.0-alpha.1`. Source version `0.24.0-alpha.1`
+is an alpha candidate. These PRs are separate and unmerged. #28 targets main,
+the other six target #28 independently. Follow the PR links for changes and
+the reports below for local evidence. [Testing instructions](TESTING.md)
+cover reruns on a checkout containing each change.
 
-### December audit follow-up ✅
+### ✅ Implemented on individual branches
 
-- [x] Keep the workspace available when storage fails, retain unsaved drafts, report failures and support retry.
-- [x] Patch dependency advisories and replace expensive repeated role queries in the animation regression without raising the timeout.
-- [x] Track implementation, verification and independent reviews in [AUDIT_TODO.md](AUDIT_TODO.md).
+- [x] [#28 foundation](https://github.com/karan-gera/paletteport/pull/28) · `fix/beta-audit` — startup and offline gates B-01 through B-08, dependency patches, storage failure handling, picker draft and color-name retry. See [audit checklist](AUDIT_TODO.md).
+- [x] [#29 recovery](https://github.com/karan-gera/paletteport/pull/29) · `beta/recovery` — validate library writes, offer raw backup and confirmed per-list repair, expand shorthand colors and restore Open keyboard navigation. Cross-key rollback is best effort.
+- [x] [#30 maintenance](https://github.com/karan-gera/paletteport/pull/30) · `beta/maintenance` — remove unused Hero and Vitest UI, extract library actions and avoid redundant gradient writes. Median layouts per normal-motion hints toggle fell from 19 to one in the local profile.
+- [x] [#32 release](https://github.com/karan-gera/paletteport/pull/32) · `beta/release` — dated competitor review, ten-color metadata, unpublished notes, on-demand preview fonts and local worker upgrade/rollback checks.
+- [x] [#33 quality](https://github.com/karan-gera/paletteport/pull/33) · `beta/quality` — 24 more tests for editing, swapping, presets, gradients, links, panels and browser API failures. Local line coverage rose from 91.16% to 95.90% on this branch.
+- [x] [#34 compatibility](https://github.com/karan-gera/paletteport/pull/34) · `beta/compatibility` — repair narrow desktop controls and scrolling. Twelve Playwright viewport cells passed locally across Chromium, Firefox and WebKit. Firefox used fallback fonts.
+- [x] [#35 accessibility](https://github.com/karan-gera/paletteport/pull/35) · `beta/accessibility` — improve shortcut routing, focus, gradient and extraction controls, contrast feedback and motion. Chromium checks sampled focus, accessibility tree and status updates.
 
-### Test baseline
+Each sibling stores its findings in `reports/beta-<branch suffix>.md`.
+Do not add branch test totals together. Keep the following gates open until
+the integrated revision has evidence.
+
+### Local foundation sample · 2026-12-24
 
 - 580 active cases and four deferred gradient cases. The helper and hook suite covers over 90% of lines, including 97% of useHistory.
 - Clean local build and lint with the accepted CircleWipeOverlay warning.
 
-### Performance baseline
+### Performance on the same foundation sample
 
-Isolated Chromium, local production build, five-color link, 1.6 Mbps download and 4× CPU slowdown. The browser gate also checks a fresh empty workspace.
+Isolated Chromium, local production build, five-color link, 1.6 Mbps download and 4× CPU slowdown. The current gate samples blank and populated routes separately for first and returning visits. The older sample below predates that split.
 
 | Measurement | December sample | Release target |
 | --- | ---: | ---: |
-| Initial JavaScript | 172 KB gzip | <= 175 KB gzip |
-| Initial page transfer before background installation | 266 KB | <= 275 KB |
+| Initial JavaScript | 172 KB gzip | < 175 KB gzip |
+| Initial page transfer before background installation | 266 KB | < 275 KB |
 | Initial DOM | 458 elements | < 700 elements |
 | Median LCP | 1.772 s | < 2.5 s |
 | Median CLS | 0 | < 0.05 |
@@ -59,11 +61,10 @@ Isolated Chromium, local production build, five-color link, 1.6 Mbps download an
 
 ### Other audit findings
 
-- The production service worker installs app chunks and fonts in the background. Clearing site data or exceeding quota can remove offline access.
+- The foundation build’s service worker installs app chunks and fonts in the background. Clearing site data or exceeding quota can remove offline access.
 - First interaction loads the detailed name database. Basic hue labels are available immediately.
 - The 3840×2160 worker check recorded no main-thread tasks of 50 ms or longer at 6× CPU.
-- Competitor copy contains stale or overbroad claims. The dated evidence and safe
-  replacements are in `COMPETITOR_RESEARCH.md`; the re-audit is tracked as B-11.
+- Use the dated research on #32 for B-11. The foundation copy predates the review.
 - The production URL, DNS, GitHub Pages custom domain, and HTTPS redirect are live
   at `https://paletteport.app/`.
 - Mobile layout and mobile UI are explicitly outside the desktop release scope.
@@ -155,8 +156,7 @@ release issue remains.
   - Replace “unlimited storage” with “no app-level save limit; browser storage applies.”
   - Fix remaining uppercase UI copy covered by the lowercase convention.
   - About now states that offline startup is not guaranteed and that browser
-    storage limits apply; the static landing comparison no longer claims
-    unlimited saves.
+    storage limits apply; the landing comparison was later removed in #19.
   - Share documentation now matches the encoder's hyphen-separated colors and
     lock values.
   - Documentation, shortcut, export, dialog, and preview-control labels follow
@@ -240,37 +240,13 @@ release issue remains.
   - Activated 29 pixel-level tests, including the canvas sampling bridge and
     duplicate-centroid repair; extraction now has 100% line coverage.
 
-### ✅ Alpha verification
+### ✅ Historical alpha verification · 0.22.0-alpha.1 only
 
 - [x] **A-14 P0 — cut and verify an alpha candidate. ✅**
-  - `npm run build`, `npm run lint`, `npm test`, and `npm run test:coverage` pass.
-  - Helium clean-profile smoke: add, lock, reroll, relationship, undo/redo,
-    save/open, share, export, image export, gradient, extraction, reload.
-  - Keyboard-only smoke covers the same core workflow where applicable.
-  - Screen-reader/focus smoke covers dialogs, overlays, notifications, and errors.
-  - Live Pages assets and links return successfully; no unexpected third-party
-    runtime requests appear.
-  - Publish known alpha constraints: desktop only and no offline boot.
-  - Verified `0.22.0-alpha.1` from a temporary Helium profile against the local
-    production build; the full mouse and keyboard workflows above completed,
-    including PNG extraction, clipboard sharing, downloads, and reload persistence.
-  - Added reusable modal focus containment for palette and gradient previews,
-    with regression coverage for initial focus, tab trapping, escape, and focus
-    restoration. Controlled open/save dialogs now return focus to their trigger.
-  - Transient notifications use a persistent polite status region, and the recovery
-    alert receives initial focus so VoiceOver announces both reliably.
-  - Final gates: 514 tests pass; coverage is 87.54% statements and 88.48% lines.
-    The live app, landing page, fonts, images, lazy chunks, repository, and issue
-    link return successfully, and observed app resources remain same-origin.
-  - Desktop-only and no-offline-boot constraints are published in the readme and
-    in-app about/changelog content.
-  - Helium native eyedropper sign-off is complete: a screen pixel selected through
-    the picker produced the same hex as adding that color directly.
-  - VoiceOver sign-off used macOS's AppleScript `last phrase` API. It announced the
-    save dialog and both previews as dialogs, "link copied to clipboard!" for the
-    live status update, and "something went wrong alert" for recovery. Repeated
-    tabbing stayed inside each preview; preview, open, and save focus all returned
-    to their triggers after closing.
+  - The [alpha verification record](reports/a-14-alpha-verification.html) covers
+    the earlier build, desktop workflows, focus, announcements and known limits.
+    Recheck the beta candidate independently, including native picker behavior
+    and actual screen-reader output.
 
 ## Public beta gate
 
@@ -279,7 +255,7 @@ release issue remains.
   - Split gradient preview/export, image export, extraction, save/open, and other
     infrequently opened surfaces.
   - Defer or worker-load the color-name database.
-  - Meet <= 175 KB gzip initial JavaScript and <= 275 KB initial transfer.
+  - Meet < 175 KB gzip initial JavaScript and < 275 KB initial transfer.
 - [x] **B-02 P0 — add an accessible pre-React app shell.** ✅
   - The inline status shell yielded first content at 1.11 s and enabled workspace controls at 4.93 s in one 400 Kbps, 6× CPU sample.
   - Inline only the minimal HTML/CSS needed for a useful loading state.
@@ -305,62 +281,45 @@ release issue remains.
   - Preserve accessible progress, cancellation, and failure states.
   - Keep the longest extraction task below 50 ms at 6x CPU.
 - [x] **B-06 P0 — enforce performance budgets in CI.** ✅
-  - Both workflows run the pinned browser against blank and populated routes and check offline behavior.
-  - Fail on initial gzip JS > 175 KB and initial transfer > 275 KB.
+  - Both workflows invoke the browser gate for blank and populated routes, first and returning visits, and offline behavior.
+  - Fail on initial gzip JS >= 175 KB or initial transfer >= 275 KB.
   - Pin Chromium and sample slow-4G + 4x CPU runs multiple times.
   - Require LCP < 2.5 s, CLS < 0.05, and blocking time < 200 ms.
   - Run cold/warm offline checks in the same gate.
 - [x] **B-07 P1 — retire shipped-feature test debt.** ✅
   - Activated 38 cases for the shipped behavior. Four future gradient cases remain.
-  - Replace the remaining 38 stale TODOs for collections, visualization, and
-    session history with direct tests.
-  - Leave only four explicitly future gradient tests.
   - Raise critical helper/hook coverage to >= 85% lines; keep `useHistory` >= 90%.
 - [x] **B-08 P1 — pin the supported Node version.** ✅
   - Development and both workflows use Node 24.24.0 from .nvmrc.
   - Align local development and CI instead of relying on Node 24 locally and 20 in CI.
-- [ ] **B-09 P1 — run compatibility and zoom checks.**
-  - Use isolated/headless Chromium by default; use Helium only when existing
-    personal-browser state is required. Never use Waterfox.
-  - Verify keyboard, pointer, downloads, clipboard, font loading, CVD filters,
-    service worker updates, and offline behavior.
-  - Verify desktop layouts at 100%, 125%, 150%, and 200% zoom.
-- [ ] **B-10 P1 — burn down alpha feedback.**
-  - Classify issues by correctness, accessibility, data loss, performance, and UX.
-  - Resolve all P0/P1 items or document an explicit deferral before beta.
+- [ ] **B-09 P1 — verify native desktop zoom.**
+  - Repeat #34 at actual browser zoom of 100%, 125%, 150% and 200%.
+    Record browser, OS, viewport, font fallback and any clipping or blocked actions.
+    WebKit automation alone does not establish Safari support.
+- [ ] **B-10 P1 — close alpha feedback and recovery risks.**
+  - #29 triaged an issue snapshot and local bug log. Human feedback is still pending.
+    Collect and classify reports by correctness, data loss, accessibility, performance
+    and UX. Resolve or explicitly defer every P0/P1 before beta.
+  - Retest library repair with #30 and #35, including keyboard routing and focus.
+    Verify spoken feedback and navigation with real assistive technology.
 - [x] **B-10a P0 — keep repeated keyboard redo synchronized with the palette. ✅**
-  - Reproduction: create history ending in a blank palette, hold <kbd>z</kbd> to
-    traverse backward, then hold <kbd>shift</kbd>+<kbd>z</kbd> to redo to the newest state.
-  - Observed: history reaches and selects the newest blank entry (for example,
-    `96/96`) while the main palette still renders colors from an older entry.
-  - Expected: every repeated undo/redo step applies the history entry selected by
-    the cursor; reaching the newest blank entry renders a blank palette.
-  - Investigate key-repeat batching/stale closures across `useKeyboardShortcuts`
-    and `useHistory`, then add a regression test that holds undo and redo through
-    the complete history, including a blank terminal state.
-  - The reducer and repeated keyboard callbacks already reached the correct cursor.
-    History navigation changed colors without reconciling their parallel IDs and
-    lock state, producing missing or duplicate animation keys as palette sizes changed.
-  - History snapshots now store colors and animation IDs atomically; locks are keyed
-    by those IDs so they follow colors through reorder, delete, undo, and redo.
-  - History navigation advances a projection epoch only when the ordered color IDs
-    change. That replaces the palette layout group to clear interrupted exits while
-    same-topology undo/redo and normal add, delete, edit, preset, or reroll changes
-    retain their animation tree. Legacy color-only history migrates to version 2.
-  - Added a 96-entry varying-size undo/redo regression ending on a blank palette,
-    metadata uniqueness and migration checks, lock-identity coverage, and a rendered
-    regression that distinguishes normal animation continuity from history isolation.
-- [ ] **B-11 P0 — re-audit and rebuild competitor claims (re-audit pending).**
-  - Moved from alpha (formerly A-07) on 2026-10-05 by owner decision: the current
-    alpha surface is acceptable, so the competitor work no longer gates alpha.
-  - The “what we give free” comparison table no longer ships; it was removed with
-    the `/landing/` route in #19.
-  - Re-audit `COMPETITOR_RESEARCH.md` before any comparison or competitive claim
-    returns: re-verify prices, quotas, and plan limits against first-party sources,
-    recording source URLs and research dates.
-  - Render unknown as unknown, not as feature absence.
-  - Re-review the `index.html` description, Open Graph, and Twitter copy
-    (“unlimited”, “no limits”) in the same audit.
+  - Hold <kbd>z</kbd> to undo through varying palette sizes, then hold
+    <kbd>shift</kbd>+<kbd>z</kbd> to redo to a blank final entry. The cursor
+    reached 96/96 while interrupted exits left earlier colors visible.
+  - Version 2 history keeps colors and IDs together and migrates older records.
+    Locks follow IDs. Only history navigation that changes ordered IDs resets
+    the layout group. Preserve animation continuity for ordinary edits and
+    same-order navigation. Keep the 96-entry and rendered regressions.
+- [ ] **B-11 P0 — verify integrated public claims.**
+  - Formerly A-07. Check the ten-color limit in descriptions and social metadata
+    after #32 lands. Resolve the “free forever” artwork wording with the owner.
+    The comparison page was removed in #19. Recheck dated first-party evidence
+    before reusing claims. Record prices, quotas, plan limits, URLs and dates.
+    Preserve unknowns.
+- [ ] **B-12 P0 — verify the combined candidate.**
+  - Record the integrated SHA, clean checks, hosted CI, timed startup budgets,
+    storage failures, extraction and offline restart. Recheck the branch scenarios
+    in [TESTING.md](TESTING.md) and record any skipped checks.
 
 ## v1 gate
 
@@ -377,9 +336,10 @@ release issue remains.
   - No open data-loss, correctness, accessibility, security, or constrained-device
     performance issue rated P0/P1.
 - [ ] **V-04 P1 — verify repeat-visit caching.**
-  - If the host permits it, serve hashed assets immutable for one year and keep
-    HTML short-lived.
-  - Load preview-only fonts only when a preview requires them.
+  - #32 observed 600-second caching on the public alpha. Pages lacks per-path
+    header control. Reserve one-year immutable caching for hashed assets if supported. Keep HTML and worker scripts revalidating.
+  - After an authorized deployment, verify repeat visits, optional fonts, worker
+    activation and offline behavior on the real host.
 - [ ] **V-05 P1 — run the complete release matrix.**
   - Clean and existing-storage profiles in isolated Chromium; use Helium only
     when the scenario genuinely requires personal-browser state.
@@ -407,7 +367,7 @@ promoted into a release gate.
     route in #19; any landing page must be redesigned before it returns.
   - Move competitive positioning to the landing page rather than About; rebuild
     any comparison only from the B-11 re-audit.
-  - Keep it outside the app bundle; it remains the fastest measured surface.
+  - Keep any future landing page outside the app bundle.
 
 ## Release checklist template
 
@@ -417,7 +377,6 @@ optimistically in this file.
 - [ ] Scope and version are frozen.
 - [ ] All milestone P0/P1 tasks are closed or explicitly deferred.
 - [ ] Build, lint, tests, and coverage pass from a clean install.
-- [ ] Helium primary smoke passes.
 - [ ] Isolated Chromium regression smoke passes for beta/v1; any required
       personal-session check passes in Helium.
 - [ ] Accessibility and reduced-motion smoke passes.
