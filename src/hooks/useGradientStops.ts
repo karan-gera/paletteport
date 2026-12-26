@@ -79,7 +79,7 @@ export function useGradientStops(
   initialColors: string[] = [],
   initialColorIds: string[] = [],
 ): UseGradientStopsReturn {
-  const persisted = useRef(loadPersisted()).current
+  const [persisted] = useState(loadPersisted)
 
   const [stops, setStops] = useState<GradientStop[]>(() =>
     persisted?.stops ?? initStopsFromPalette(initialColors, initialColorIds),
@@ -173,15 +173,16 @@ export function useGradientStops(
   const syncPaletteColors = useCallback(
     (palette: Array<{ id: string; hex: string }>) => {
       const lookup = new Map(palette.map(p => [p.id, p.hex]))
-      setStops(prev =>
-        prev.map(s => {
+      setStops(prev => {
+        const next = prev.map((s): GradientStop => {
           if (s.source.type !== 'palette') return s
           const newHex = lookup.get(s.source.colorId)
           if (newHex === undefined) return { ...s, source: { type: 'custom' } }
           if (newHex === s.hex) return s
           return { ...s, hex: newHex }
-        }),
-      )
+        })
+        return next.every((stop, i) => stop === prev[i]) ? prev : next
+      })
     },
     [],
   )

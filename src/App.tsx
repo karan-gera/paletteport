@@ -27,9 +27,8 @@ import { useViewNavigation } from '@/hooks/useViewNavigation'
 import { useDialogState } from '@/hooks/useDialogState'
 import { useFirstVisitWelcome } from '@/hooks/useFirstVisitWelcome'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { useFocusReturn } from '@/hooks/useFocusReturn'
-import { savePalette, removePalette, getSavedPalettes, getCollections, getAllTags } from '@/helpers/storage'
-import type { PaletteCollection } from '@/helpers/storage'
+import { usePaletteLibrary } from '@/hooks/usePaletteLibrary'
+import { getAllTags } from '@/helpers/storage'
 import { MAX_COLORS } from '@/helpers/colorTheory'
 import { copyShareUrl } from '@/helpers/urlShare'
 import { hasEyeDropper, pickColorNative } from '@/helpers/eyeDropper'
@@ -93,20 +92,18 @@ function App() {
   const storageFailed = useSyncExternalStore(subscribeStorageFailure, hasStorageFailure)
   const [docsEntry, setDocsEntry] = useState<{ tab: 'help'; page: string } | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
+  const dialogs = useDialogState()
   const {
-    isOpenDialog, setIsOpenDialog,
-    savedPalettes, setSavedPalettes,
-    isSaveDialog, setIsSaveDialog,
+    isOpenDialog, isSaveDialog,
     isExportDialog, setIsExportDialog,
     exportInitialView, setExportInitialView,
     isGradientExportDialog, setIsGradientExportDialog,
     pendingPreset, setPendingPreset,
     pendingExtractColors, setPendingExtractColors,
-    handleOpen, handleSave, handleImageExport,
+    handleImageExport,
     isAnyOpen: isAnyDialogStateOpen,
     closeAll: closeDialogs,
-  } = useDialogState()
-  const [savedCollections, setSavedCollections] = useState<PaletteCollection[]>(() => getCollections())
+  } = dialogs
   const {
     showHints, showContrast, showDocs, showHistory, showHarmony,
     notification, setNotification, setShowHistory, setShowHarmony,
@@ -117,14 +114,6 @@ function App() {
   const cycleContrastTabRef = useRef<ContrastCheckerHandle>(null)
   const cycleCVDRef = useRef<CVDToggleHandle>(null)
   const colorInputRef = useRef<HTMLInputElement>(null)
-  const {
-    captureFocus: captureOpenDialogFocus,
-    restoreFocus: restoreOpenDialogFocus,
-  } = useFocusReturn()
-  const {
-    captureFocus: captureSaveDialogFocus,
-    restoreFocus: restoreSaveDialogFocus,
-  } = useFocusReturn()
   const {
     history,
     historyIndex,
@@ -209,25 +198,7 @@ function App() {
     }
   }, [current, lockedStates, setNotification])
 
-  const openOpenDialog = useCallback(() => {
-    captureOpenDialogFocus()
-    handleOpen()
-  }, [captureOpenDialogFocus, handleOpen])
-
-  const closeOpenDialog = useCallback(() => {
-    setIsOpenDialog(false)
-    restoreOpenDialogFocus()
-  }, [restoreOpenDialogFocus, setIsOpenDialog])
-
-  const openSaveDialog = useCallback(() => {
-    captureSaveDialogFocus()
-    handleSave()
-  }, [captureSaveDialogFocus, handleSave])
-
-  const closeSaveDialog = useCallback(() => {
-    setIsSaveDialog(false)
-    restoreSaveDialogFocus()
-  }, [restoreSaveDialogFocus, setIsSaveDialog])
+  const library = usePaletteLibrary(dialogs, { current, replacePalette })
 
   const handleExport = useCallback(() => {
     if (activeView === 'gradient') {
@@ -292,8 +263,8 @@ function App() {
     onAddColor: addColor,
     onUndo: undo,
     onRedo: redo,
-    onOpen: openOpenDialog,
-    onSave: openSaveDialog,
+    onOpen: library.openLibrary,
+    onSave: library.openSave,
     onShare: handleShare,
     onExport: handleExport,
     onImageExport: handleImageExport,
@@ -354,8 +325,8 @@ function App() {
                 {/* Reserve the two toolbar rows while the modal blocks interaction. */}
                 {isWelcomeOpen ? <div aria-hidden="true" className="h-18" /> : (
                   <Controls
-                    onOpen={openOpenDialog}
-                    onSave={openSaveDialog}
+                    onOpen={library.openLibrary}
+                    onSave={library.openSave}
                     onShare={handleShare}
                     onExport={handleExport}
                     onPresetSelect={handlePresetSelect}
@@ -547,28 +518,7 @@ function App() {
 
         {isOpenDialog ? (
           <Suspense fallback={<OverlayLoadingFallback label="loading…" />}>
-            <OpenDialog
-              palettes={savedPalettes}
-              collections={savedCollections}
-              onCancel={closeOpenDialog}
-              onSelect={(id) => {
-                const p = savedPalettes.find((x) => x.id === id)
-                if (p) {
-                  replacePalette(p.colors, p.colors.map(() => true))
-                }
-                closeOpenDialog()
-              }}
-              onRemove={(id) => {
-                removePalette(id)
-                setSavedPalettes(getSavedPalettes())
-              }}
-              onPalettesUpdated={() => {
-                setSavedPalettes(getSavedPalettes())
-              }}
-              onCollectionsUpdated={() => {
-                setSavedCollections(getCollections())
-              }}
-            />
+            <OpenDialog {...library.openDialogProps} />
           </Suspense>
         ) : null}
 
@@ -577,19 +527,7 @@ function App() {
             <SaveDialog
               defaultName={`Palette ${new Date().toLocaleString()}`}
               existingTags={getAllTags()}
-              collections={savedCollections}
-              onCancel={closeSaveDialog}
-              onSave={(name, tags, collection) => {
-                if (history.length === 0) {
-                  closeSaveDialog()
-                  return
-                }
-                const toSave = (current ?? [])
-                savePalette(toSave, name, tags, collection)
-                setSavedPalettes(getSavedPalettes())
-                closeSaveDialog()
-              }}
-              onCollectionsUpdated={() => setSavedCollections(getCollections())}
+              {...library.saveDialogProps}
             />
           </Suspense>
         ) : null}
@@ -641,13 +579,17 @@ function App() {
         />
 
         {/* Spacer to clear fixed keyboard hints overlay — taller when panel is open */}
-        <div className={`transition-all duration-300 reduced-motion-instant ${showHints ? 'h-[340px]' : 'h-52'}`} aria-hidden="true" />
+        <div className={showHints ? 'h-[340px]' : 'h-52'} aria-hidden="true" />
       </div>
 
       {/* Bottom fade so content doesn't clash with fixed keyboard hints */}
       <div
-        className={`theme-background-surface fixed bottom-0 left-0 right-0 bg-background pointer-events-none z-40 transition-all duration-300 reduced-motion-instant ${showHints ? 'h-[340px]' : 'h-56'}`}
-        style={{ maskImage: 'linear-gradient(to top, black, transparent)', WebkitMaskImage: 'linear-gradient(to top, black, transparent)' }}
+        className="theme-background-surface fixed bottom-0 left-0 right-0 bg-background pointer-events-none z-40 h-[340px] origin-bottom transition-transform duration-300 reduced-motion-instant"
+        style={{
+          transform: `scaleY(${showHints ? 1 : 224 / 340})`,
+          maskImage: 'linear-gradient(to top, black, transparent)',
+          WebkitMaskImage: 'linear-gradient(to top, black, transparent)',
+        }}
         aria-hidden="true"
       />
 

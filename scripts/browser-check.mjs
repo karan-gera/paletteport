@@ -77,8 +77,23 @@ async function welcomeStartup() {
   await page.locator('[data-palette-color-id]').nth(2).waitFor()
   await page.keyboard.press('h')
   await page.getByLabel('restore palette snapshot 1', { exact: true }).waitFor()
+  await page.keyboard.press('h')
+
+  // Exercise the deferred toolbar itself, independently of the keyboard shortcuts.
+  const button = name => page.getByRole('button', { name, exact: true })
+  await page.getByLabel('lock color #abcdef', { exact: true }).waitFor()
+  await button('save').click()
+  const name = page.locator('#save-palette-name')
+  await name.fill('shared palette')
+  await name.press('Enter')
+  await name.waitFor({ state: 'hidden' })
+  await button('open').click()
+  await page.getByText('shared palette', { exact: true }).waitFor()
+  await button('load').click()
+  await button('load').waitFor({ state: 'hidden' })
+  await page.getByLabel('unlock color #abcdef', { exact: true }).waitFor()
   await page.close()
-  console.log('welcome focus, shared palette layout, shortcuts and history passed')
+  console.log('welcome focus, shared palette layout, shortcuts, history and toolbar save/load passed')
 }
 
 async function storage(mode) {
