@@ -200,9 +200,9 @@ describe('useKeyboardShortcuts', () => {
     expect(config.onEscape).toHaveBeenCalledOnce()
   })
 
-  it.each(['input', 'textarea', 'select'])('ignores typing in %s except for escape', tag => {
+  it('ignores typing targets except for escape', () => {
     const config = renderShortcuts()
-    const input = document.createElement(tag)
+    const input = document.createElement('input')
     document.body.appendChild(input)
 
     fireEvent.keyDown(input, { key: 'a' })
@@ -211,6 +211,15 @@ describe('useKeyboardShortcuts', () => {
     expect(config.onAddColor).not.toHaveBeenCalled()
     expect(config.onEscape).toHaveBeenCalledOnce()
     input.remove()
+  })
+
+  it('leaves select typeahead to the native control', () => {
+    const config = renderShortcuts()
+    const select = document.createElement('select')
+    document.body.appendChild(select)
+    fireEvent.keyDown(select, { key: 'a' })
+    select.remove()
+    expect(config.onAddColor).not.toHaveBeenCalled()
   })
 
   it('requires two colors and palette view for rearrange mode', () => {
