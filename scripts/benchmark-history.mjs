@@ -1,5 +1,5 @@
 // From the repo root with Playwright Chromium installed:
-// node scripts/benchmark-history.mjs 39b15b9 77feb7d
+// node scripts/benchmark-history.mjs 3091daa HEAD
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 
