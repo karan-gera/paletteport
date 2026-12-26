@@ -21,6 +21,7 @@ import {
   importPalettesFromFile,
   mergePalettes,
   updatePalette,
+  savePalette,
   saveCollection,
   renameCollection,
   removeCollection,
@@ -81,6 +82,7 @@ export default function OpenDialog({
   const [editTags, setEditTags] = useState<string[]>([])
   const [editCollection, setEditCollection] = useState<string>('')
 
+  const swatchesRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -170,6 +172,33 @@ export default function OpenDialog({
     const timer = setTimeout(updateScrollIndicators, 50)
     return () => clearTimeout(timer)
   }, [filtered.length, updateScrollIndicators])
+
+  const handleSwatches = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    input.value = ''
+    let colors: string[]
+    try {
+      const { importSwatches } = await import('@/helpers/importSwatches')
+      colors = await importSwatches(file)
+    } catch {
+      setNotificationMessage('use a supported file up to 1 mib with 1–10 opaque rgb colors.')
+      setShowNotification(true)
+      return
+    }
+    if (!input.isConnected) return
+    try {
+      const name = file.name.replace(/\.[^.]+$/, '').trim() || 'imported palette'
+      savePalette(colors, name)
+      setSearch('')
+      setActiveCollection(null)
+      setActiveTagFilters([])
+      onPalettesUpdated()
+      setNotificationMessage('swatches saved. select load to use the palette.')
+      setShowNotification(true)
+    } catch { storageError() }
+  }
 
   const handleExportAll = () => { try { exportAllPalettes() } catch { storageError() } }
   const handleImportClick = () => { fileInputRef.current?.click() }
@@ -269,7 +298,7 @@ export default function OpenDialog({
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && onCancel()}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-mono lowercase">open palette</DialogTitle>
             <DialogDescription className="sr-only">
@@ -622,6 +651,22 @@ export default function OpenDialog({
             </div>
           </motion.div>
 
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="font-mono"
+              onKeyDown={(event) => { if (event.key !== 'Escape') event.stopPropagation() }}
+              onClick={() => swatchesRef.current?.click()}
+            >
+              <Upload className="size-4" />
+              import swatches
+            </Button>
+            <span className="font-mono text-xs text-muted-foreground">
+              json, css, scss, js, ase, aco, gpl, swatches, txt
+            </span>
+          </div>
+
           <DialogFooter className="border-t pt-4 mt-2">
             <div className="flex w-full justify-between">
               <div className="flex gap-2">
@@ -645,6 +690,13 @@ export default function OpenDialog({
           <DialogKeyboardHints hints={filtered.length > 0 ? HINTS : EMPTY_HINTS} />
 
           <input ref={fileInputRef} type="file" accept=".json" onChange={handleFileImport} className="hidden" />
+          <input
+            ref={swatchesRef}
+            type="file"
+            accept=".json,.css,.scss,.js,.ase,.aco,.gpl,.swatches,.txt"
+            onChange={handleSwatches}
+            className="hidden"
+          />
         </DialogContent>
       </Dialog>
 

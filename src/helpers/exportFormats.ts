@@ -413,7 +413,7 @@ function buildSimpleZip(filename: string, content: Uint8Array): Uint8Array {
 /**
  * CRC32 calculation for ZIP files
  */
-function crc32(data: Uint8Array): number {
+export function crc32(data: Uint8Array): number {
   let crc = 0xFFFFFFFF
   const table = getCrc32Table()
   
