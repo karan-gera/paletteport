@@ -3,6 +3,7 @@ import fs from "fs"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { compactColorNames } from "./scripts/compactColorNames"
 
 const { version } = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "package.json"), "utf-8"),
@@ -16,6 +17,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
   },
   plugins: [
+    compactColorNames(),
     react(),
     tailwindcss(),
   ],

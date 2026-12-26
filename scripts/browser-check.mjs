@@ -155,6 +155,7 @@ async function nameRetry() {
   await page.route('**/colorNaming-*.js', route => ++attempts === 1 ? route.abort() : route.continue())
   await page.goto(base + '?colors=ff0000-abcdef')
   await page.locator('span[title="red"]').waitFor()
+  assert.equal(attempts, 0, 'color names loaded before interaction')
   const failed = page.waitForEvent('requestfailed', request => /\/colorNaming-/.test(request.url()))
   await page.mouse.move(10, 10)
   await failed
@@ -287,6 +288,8 @@ async function offline() {
     await page.getByLabel('unlock color #336699', { exact: true }).waitFor()
     await page.getByLabel('lock color #ff0000', { exact: true }).waitFor()
     await page.getByLabel('copy color #ff0000 in different formats').waitFor()
+    await page.keyboard.press('Shift')
+    await page.locator('span[title="Red"]').waitFor()
     console.log('cold offline share passed')
   } finally { await context.close() }
 }
