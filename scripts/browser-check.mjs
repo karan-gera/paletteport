@@ -152,9 +152,11 @@ async function historyReload() {
 
   // Restoring the current colors alone would lose the redo branch.
   await page.reload()
+  await locked.waitFor()
   await middle.waitFor()
   await page.keyboard.press('Shift+z')
   await middle.waitFor({ state: 'detached' })
+  await locked.waitFor()
   await page.getByLabel('lock color #334455', { exact: true }).waitFor()
   assert.equal(await page.locator('[data-palette-color-id]').count(), 2)
   await page.close()
