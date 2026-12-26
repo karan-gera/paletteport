@@ -30,6 +30,15 @@ const TABS: { id: Tab; label: string }[] = [
 
 const CHANGELOG = [
   {
+    version: '0.25',
+    title: 'design system preview (unreleased)',
+    items: [
+      'edit six color roles in separate light and dark previews',
+      'check contrast and apply readable button pairs from the palette',
+      'download both themes as css variables or json design tokens',
+    ],
+  },
+  {
     version: __APP_VERSION__,
     title: 'workspace reliability',
     items: [
@@ -299,6 +308,7 @@ const DOC_NAV: DocNavItem[] = [
   { type: 'page', id: 'edit-mode', label: 'edit mode' },
   { type: 'page', id: 'gradient', label: 'gradient generator' },
   { type: 'page', id: 'preview', label: 'palette preview' },
+  { type: 'page', id: 'design-system', label: 'design system' },
   { type: 'page', id: 'extract', label: 'extract from image' },
   { type: 'page', id: 'color-picker', label: 'color picker' },
   { type: 'page', id: 'color-naming', label: 'color naming' },
@@ -1547,6 +1557,24 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
         </DocArticle>
       )
 
+    case 'design-system':
+      return (
+        <DocArticle title={title}>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-3 max-w-prose">
+            <p>build light and dark themes from your palette. press <Kbd>f</Kbd> in palette view and choose design system.</p>
+            <h3 className="text-sm font-medium text-foreground lowercase mt-4">assign colors</h3>
+            <p>compare the same guide in light and dark. choose which theme to edit, then pick a swatch for the page, card, text, button, button text or border. the other theme stays unchanged.</p>
+            <p>black and white help small palettes meet contrast targets. reset restores just the selected theme. closing preview clears both drafts and leaves your palette unchanged.</p>
+            <h3 className="text-sm font-medium text-foreground lowercase mt-4">check contrast</h3>
+            <p>expand the check count below either preview to see failing pairs first. open suggested button pairs to set the button label and fill together. only palette pairs reaching 4.5:1 appear. check the fill against the card after applying a pair.</p>
+            <p>pass means at least 4.5:1 for normal text or 3:1 for the listed interface pairs. these checks cover only the combinations shown.</p>
+            <h3 className="text-sm font-medium text-foreground lowercase mt-4">reuse both themes</h3>
+            <p>page, card and button export as background, surface and primary. button text uses <code>on-primary</code> in css and <code>onPrimary</code> in json. download css for variables like <code>--color-primary</code>. light is the default. set <code>data-theme="dark"</code> on a container for dark colors.</p>
+            <p>download json for design tokens grouped by theme. this file is for design tools and cannot restore a palette backup.</p>
+          </div>
+        </DocArticle>
+      )
+
     case 'preview':
       return (
         <DocArticle title={title}>
@@ -1557,6 +1585,7 @@ function DocPageContent({ pageId }: { pageId: DocPageId }) {
 
             <h3 className="text-sm font-medium text-foreground lowercase mt-4">modes</h3>
             <ul className="list-disc list-inside space-y-1 text-[13px]">
+              <li><strong className="text-foreground font-medium">design system</strong> — edit light and dark roles, check contrast and download tokens</li>
               <li><strong className="text-foreground font-medium">mosaic</strong> — full-screen color bars, one per palette color</li>
               <li><strong className="text-foreground font-medium">title design</strong> — typography layout driven by your palette</li>
               <li><strong className="text-foreground font-medium">ui elements</strong> — shadcn-flavored dashboard mockup powered by color roles</li>
