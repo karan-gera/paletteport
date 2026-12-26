@@ -4,7 +4,7 @@ import { Download, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import GradientStopBar from './GradientStopBar'
 import StopColorPicker from './StopColorPicker'
-import { generateGradientCSS } from '@/helpers/gradientGenerator'
+import { generateGradientCSS, MAX_GRADIENT_STOPS } from '@/helpers/gradientGenerator'
 import { parseGradientCSS } from '@/helpers/gradientImport'
 import { type UseGradientStopsReturn } from '@/hooks/useGradientStops'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -107,13 +107,13 @@ export default function GradientView({
 
   const handleAngleInputChange = useCallback((raw: string) => {
     setAngleInputValue(raw)
-    const n = parseInt(raw, 10)
+    const n = parseFloat(raw)
     if (!isNaN(n)) setAngle(n)
   }, [setAngle])
 
   const handleAngleInputBlur = useCallback(() => {
     angleInputFocused.current = false
-    const n = parseInt(angleInputValue, 10)
+    const n = parseFloat(angleInputValue)
     if (isNaN(n) || angleInputValue.trim() === '') {
       setAngle(90)
       setAngleInputValue('90')
@@ -188,6 +188,20 @@ export default function GradientView({
         </div>
       </div>
 
+      {/* Overlapping handles can represent distinct colors at a hard edge. */}
+      <div className="flex items-center gap-3 font-mono text-xs">
+        <select aria-label="edit gradient stop" className="bg-background"
+          value={selectedStop?.id ?? ''}
+          onChange={event => setSelectedStopId(event.target.value || null)}>
+          <option value="">edit stop</option>
+          {[...stops].sort((a, b) => a.position - b.position).map((stop, i) => (
+            <option key={stop.id} value={stop.id}>
+              {i + 1} · {stop.position}% · {stop.hex}
+            </option>
+          ))}
+        </select>
+        {stops.length >= MAX_GRADIENT_STOPS && <span role="status">stop limit reached</span>}
+      </div>
       {/* Stop bar + picker */}
       <div className="relative">
         <GradientStopBar
@@ -261,6 +275,7 @@ export default function GradientView({
             aria-label="gradient angle"
             min={0}
             max={360}
+            step="any"
             value={angle}
             onChange={e => setAngle(Number(e.target.value))}
             className="flex-1 accent-foreground"
@@ -280,11 +295,12 @@ export default function GradientView({
                 aria-label="gradient angle in degrees"
                 min={0}
                 max={360}
+                step="any"
                 value={angleInputValue}
                 onChange={e => handleAngleInputChange(e.target.value)}
                 onFocus={() => { angleInputFocused.current = true }}
                 onBlur={handleAngleInputBlur}
-                className="w-14 font-mono text-xs pl-2 pr-5 py-1 rounded border border-border bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="w-20 font-mono text-xs pl-2 pr-5 py-1 rounded border border-border bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-foreground/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
               <span className="absolute right-1.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground pointer-events-none select-none">°</span>
             </div>

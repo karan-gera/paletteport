@@ -1,4 +1,4 @@
-import type { GradientConfig, GradientStop } from './gradientGenerator'
+import { MAX_GRADIENT_STOPS, type GradientConfig, type GradientStop } from './gradientGenerator'
 
 // Parse a single editable gradient value. Reject other CSS instead of asking
 // the browser to interpret it or silently losing unsupported color information.
@@ -10,7 +10,7 @@ export function parseGradientCSS(input: string): GradientConfig | null {
   const parts = match[2].split(',').map(part => part.trim().replace(/\s+/g, ' '))
   if (parts.some(part => !part)) return null
   const header = parts[0].startsWith('#') ? '' : parts.shift()!
-  if (parts.length < 2 || parts.length > 51) return null
+  if (parts.length < 2 || parts.length > MAX_GRADIENT_STOPS) return null
 
   let angle = type === 'linear' ? 180 : 0
   let x = 50

@@ -2,6 +2,7 @@ import { reportStorageFailure } from '@/helpers/preferences'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   initStopsFromPalette,
+  MAX_GRADIENT_STOPS,
   type GradientStop,
   type GradientConfig,
   type GradientGeometry,
@@ -151,7 +152,7 @@ export function useGradientStops(
   const addStop = useCallback((position: number, source: ColorSource) => {
     const clamped = clamp(Math.round(position), 0, 100)
     setStops(prev => {
-      if (isTooClose(clamped, prev)) return prev
+      if (prev.length >= MAX_GRADIENT_STOPS || isTooClose(clamped, prev)) return prev
       const newStop: GradientStop = {
         id: crypto.randomUUID(),
         position: clamped,
@@ -183,9 +184,9 @@ export function useGradientStops(
   }, [])
 
   const setAngle = useCallback((degrees: number) => {
-    const rounded = Math.round(degrees)
+    if (!Number.isFinite(degrees)) return
     // Negative values wrap around (e.g. -45 → 315); positive values clamp to [0, 360]
-    const normalized = rounded < 0 ? ((rounded % 360) + 360) % 360 : clamp(rounded, 0, 360)
+    const normalized = degrees < 0 ? ((degrees % 360) + 360) % 360 : clamp(degrees, 0, 360)
     setAngleState(normalized)
   }, [])
 

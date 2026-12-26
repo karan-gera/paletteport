@@ -1,5 +1,7 @@
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+export const MAX_GRADIENT_STOPS = 51
+
 export type GradientStop = {
   id: string
   position: number // 0–100
