@@ -121,9 +121,12 @@ it('recovers escaped focus in either direction and skips hidden controls', () =>
 })
 
 it('leaves ordinary keystrokes and internal tab movement to the browser', () => {
-  const { overlay, last } = createOverlay()
+  const { overlay, first, last } = createOverlay()
   const { unmount, onClose } = renderOverlayHook(overlay)
+  last.focus()
   expect(fireEvent.keyDown(document, { key: 'Enter' })).toBe(true)
+  expect(last).toHaveFocus()
+  first.focus()
   expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(true)
   last.focus()
   expect(fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })).toBe(true)

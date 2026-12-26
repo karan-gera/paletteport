@@ -398,7 +398,10 @@ describe('interrupted theme fades', () => {
     act(() => result.current.cycleTheme(false))
     if (phase === 'during reveal') act(() => vi.advanceTimersByTime(THEME_FADE_DURATION))
     expect(document.documentElement).toHaveAttribute('data-theme-fading')
+    // Only the pending fade timeout or reveal frame belongs to this hook.
+    const pending = vi.getTimerCount()
     unmount()
+    expect(vi.getTimerCount()).toBe(pending - 1)
     expect(document.documentElement).not.toHaveAttribute('data-theme-fading')
     expect(document.documentElement).not.toHaveAttribute('data-theme-fade-target')
     act(() => vi.advanceTimersByTime(500))
