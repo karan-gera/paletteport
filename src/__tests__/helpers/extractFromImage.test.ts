@@ -87,6 +87,20 @@ describe('worker sampling and stable cluster assignments', () => {
     expect(quantizeImagePixels(input, 3)).toEqual(['#050000', '#0f0000', '#180000'])
   })
 
+  it('allows both competing centers to move toward a change of assignment', () => {
+    const input = [134, 223, 99, 42, 66].flatMap(red => [red, 0, 0, 255])
+    expect(quantizeImagePixels(input, 2)).toEqual(['#450000', '#b30000'])
+  })
+
+  it('rounds movement up for diagonal shifts between iterations', () => {
+    const input = [
+      [27, 12, 1], [8, 29, 27], [14, 23, 16], [11, 11, 9], [25, 7, 2],
+      [9, 24, 14], [17, 3, 29], [0, 14, 24], [3, 5, 24], [13, 24, 10],
+      [0, 20, 25], [25, 7, 20], [0, 4, 19], [25, 26, 19],
+    ].flatMap(rgb => [...rgb, 255])
+    expect(quantizeImagePixels(input, 2)).toEqual(['#13110b', '#050d19'])
+  })
+
   it('keeps weighted sums across reassignment and handles a single center', () => {
     const input = [0, 0, 0, 0, 50, 50, 51, 52, 60, 100].flatMap(red => [red, 0, 0, 255])
     expect(quantizeImagePixels(input, 1)).toEqual(['#240000'])

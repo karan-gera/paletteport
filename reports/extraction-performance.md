@@ -42,7 +42,7 @@ For the next comparison, run the commands above with `969abf6` as the baseline. 
 | Ramp | 2.13 | 1.63 | 1.73 | 2.17 |
 | Flat | 0.070 | 0.040 | 0.035 | 0.070 |
 
-Every ordered palette matched. A separate check against the production workers, including message overhead, saw noise fall from 5.4 to 4.5 ms and the ramp from 2.2 to 1.8 ms. Flat art rounded to 0.1 ms on both. These timings exclude image decode and resize.
+Every ordered palette matched. A separate one-off check of the production workers included message overhead. In two runs with reversed worker order, median noise times fell from 5.4 to 4.5 ms and 6.1 to 4.4 ms. Ramp times fell from 2.2 to 1.8 ms and 2.5 to 1.9 ms. Flat art rounded to 0.1 ms on both. These timings exclude image decode and resize.
 
 The worker counts every third pixel directly, avoiding an intermediate 30,000-number array. Two 32-bit arrays use up to 60,000 bytes for 7,500 distinct samples. The minified worker grew from 3,071 to 3,243 bytes.
 
