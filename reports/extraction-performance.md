@@ -31,3 +31,19 @@ Apple M4 Max, Node 24.24.0, Chromium 161.0.8219.4. Each cell shows a forward pas
 The simple loop removed temporary arrays but still rescanned earlier seeds. We discarded that variant in favor of comparing each color only with the latest seed and retaining the minimum. For ten seeds this cuts comparisons per distinct color from 45 to 9. Traversal and tie rules stay unchanged. Squared RGB distances fit in 32 bits (maximum 195,075). The temporary array costs four bytes per distinct color, up to 30,000 bytes at this sample size.
 
 Packing three rounded, clamped bytes into an integer avoids string creation. Explicit finite checks and scalar normalization also eliminate per-pixel scratch arrays. The production extraction worker grew from 2,857 to 3,071 bytes before compression. The changes stay in the worker and leave sampling quality, iteration limits and performance budgets intact. Timings vary with system load and are diagnostic only.
+
+## Reusing stable assignments against 969abf6
+
+For the next comparison, run the commands above with `969abf6` as the baseline. Use the updated benchmark for both inputs so each uses its own worker sampling path. Repeat in reverse order. Warm Chromium 161.0.8219.4 worker medians on the M4 Max, in milliseconds per call, were:
+
+| Input | Baseline first | Change second | Change first | Baseline second |
+| --- | ---: | ---: | ---: | ---: |
+| Noise | 4.87 | 4.37 | 4.17 | 5.17 |
+| Ramp | 2.13 | 1.63 | 1.73 | 2.17 |
+| Flat | 0.070 | 0.040 | 0.035 | 0.070 |
+
+Every ordered palette matched. A separate one-off check of the production workers included message overhead. In two runs with reversed worker order, median noise times fell from 5.4 to 4.5 ms and 6.1 to 4.4 ms. Ramp times fell from 2.2 to 1.8 ms and 2.5 to 1.9 ms. Flat art rounded to 0.1 ms on both. These timings exclude image decode and resize.
+
+The worker counts every third pixel directly, avoiding an intermediate 30,000-number array. Two 32-bit arrays use up to 60,000 bytes for 7,500 distinct samples. The minified worker grew from 3,071 to 3,243 bytes.
+
+Each center can move by at most the largest shift in an iteration. The gap between the nearest and next nearest distances can therefore shrink by at most twice that shift. We round the gap down and the movement up, and rescan on equality to preserve tie order. Weighted sums change only when a color switches groups. Seeds, sample positions, rounding, convergence and the iteration limit are unchanged.

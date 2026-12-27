@@ -24,7 +24,9 @@ async function measure() {
       pixels.set([...rgb, 255], i * 4)
     }
 
-    const run = () => quantizeImagePixels(sampleImagePixels(pixels), 10)
+    const run = typeof quantizeSampledPixels === 'function'
+      ? () => quantizeSampledPixels(pixels)
+      : () => quantizeImagePixels(sampleImagePixels(pixels), 10)
     const palette = run()
     for (let i = 0; i < 10; i++) run()
     const times = []
