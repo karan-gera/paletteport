@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deduplicateCentroids,
   quantizeImagePixels,
+  quantizeSampledPixels,
   sampleImagePixels,
   type RGB,
   type WeightedColor,
@@ -65,6 +66,37 @@ describe('sampleImagePixels', () => {
     { name: 'non-finite stride', input: pixels([1, 2, 3, 255]), stride: Number.NaN },
   ])('returns no samples for $name', ({ input, stride }) => {
     expect(sampleImagePixels(input, stride)).toEqual([])
+  })
+})
+
+describe('worker sampling and stable cluster assignments', () => {
+  it('matches explicit sampling for partial strides, alpha cutoffs and repeated colors', () => {
+    const input = new Uint8ClampedArray(127 * 4)
+    for (let i = 0; i < 127; i++) {
+      input.set([i % 13, i % 17, i % 5, i % 4 === 0 ? 128 : 129], i * 4)
+    }
+    input.copyWithin(120 * 4, 0, 7 * 4)
+    for (const length of [125, 126, 127]) {
+      const pixels = input.subarray(0, length * 4)
+      expect(quantizeSampledPixels(pixels)).toEqual(quantizeImagePixels(sampleImagePixels(pixels)))
+    }
+  })
+
+  it('rescans at the exact movement bound so ties keep their original order', () => {
+    const input = [0, 17, 24, 5, 7, 12, 8].flatMap(red => [red, 0, 0, 255])
+    expect(quantizeImagePixels(input, 3)).toEqual(['#050000', '#0f0000', '#180000'])
+  })
+
+  it('keeps weighted sums across reassignment and handles a single center', () => {
+    const input = [0, 0, 0, 0, 50, 50, 51, 52, 60, 100].flatMap(red => [red, 0, 0, 255])
+    expect(quantizeImagePixels(input, 1)).toEqual(['#240000'])
+    expect(quantizeImagePixels(input, 2)).toEqual(['#3d0000', '#000000'])
+  })
+
+  it('rejects invalid strides before walking the buffer', () => {
+    for (const stride of [0, -1, 0.5, NaN, Infinity]) {
+      expect(quantizeImagePixels([0, 0, 0, 255], 1, stride)).toEqual([])
+    }
   })
 })
 

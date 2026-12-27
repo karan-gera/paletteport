@@ -41,10 +41,10 @@ export function sampleImagePixels(
   return sampledPixels
 }
 
-function collectOpaqueColors(pixelData: ArrayLike<number>): WeightedColor[] {
+function collectOpaqueColors(pixelData: ArrayLike<number>, stride: number): WeightedColor[] {
   const colors = new Map<number, WeightedColor>()
 
-  for (let i = 0; i < pixelData.length; i += 4) {
+  for (let i = 0; i < pixelData.length; i += stride) {
     const red = pixelData[i]
     const green = pixelData[i + 1]
     const blue = pixelData[i + 2]
@@ -105,29 +105,51 @@ function chooseInitialCentroids(colors: WeightedColor[], count: number): RGB[] {
 function runKMeans(colors: WeightedColor[], count: number): RGB[] {
   let centroids = chooseInitialCentroids(colors, count)
 
+  // The nearest and runner-up distances can each change by at most the
+  // largest movement of any center. Skip a sample until that gap can close.
+  const stableUntil = new Uint32Array(colors.length)
+  const assignments = new Uint32Array(colors.length)
+  const sums: RGB[] = Array.from({ length: centroids.length }, () => [0, 0, 0])
+  const counts = new Array<number>(centroids.length).fill(0)
+  let travel = 0
+
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-    const sums: RGB[] = Array.from({ length: centroids.length }, () => [0, 0, 0])
-    const counts = new Array<number>(centroids.length).fill(0)
+    for (let k = 0; k < colors.length; k++) {
+      if (travel < stableUntil[k]) continue
 
-    for (const { color, count: frequency } of colors) {
+      const { color, count: frequency } = colors[k]
       let nearestIndex = 0
-      let nearestDistance = Number.POSITIVE_INFINITY
-
+      let nearestDistance = Infinity
+      let second = Infinity
       for (let i = 0; i < centroids.length; i++) {
         const distance = distanceSquared(color, centroids[i])
         if (distance < nearestDistance) {
+          second = nearestDistance
           nearestIndex = i
           nearestDistance = distance
-        }
+        } else if (distance < second) second = distance
       }
 
+      // Round conservatively and rescan ties in original order.
+      if (centroids.length > 1) {
+        stableUntil[k] = travel + Math.floor(Math.sqrt(second) - Math.sqrt(nearestDistance))
+      }
+      if (iteration > 0) {
+        const previous = assignments[k]
+        if (previous === nearestIndex) continue
+        sums[previous][0] -= color[0] * frequency
+        sums[previous][1] -= color[1] * frequency
+        sums[previous][2] -= color[2] * frequency
+        counts[previous] -= frequency
+      }
+      assignments[k] = nearestIndex
       sums[nearestIndex][0] += color[0] * frequency
       sums[nearestIndex][1] += color[1] * frequency
       sums[nearestIndex][2] += color[2] * frequency
       counts[nearestIndex] += frequency
     }
 
-    let moved = false
+    let maxMove = 0
     const nextCentroids = centroids.map((centroid, i): RGB => {
       if (counts[i] === 0) return centroid
 
@@ -136,12 +158,13 @@ function runKMeans(colors: WeightedColor[], count: number): RGB[] {
         Math.round(sums[i][1] / counts[i]),
         Math.round(sums[i][2] / counts[i]),
       ]
-      if (colorKey(next) !== colorKey(centroid)) moved = true
+      maxMove = Math.max(maxMove, distanceSquared(next, centroid))
       return next
     })
 
     centroids = nextCentroids
-    if (!moved) break
+    if (!maxMove) break
+    travel += 2 * Math.ceil(Math.sqrt(maxMove))
   }
 
   return centroids
@@ -208,6 +231,7 @@ function sortByDominance(palette: RGB[], colors: WeightedColor[]): RGB[] {
 export function quantizeImagePixels(
   pixelData: ArrayLike<number>,
   requestedColorCount = DEFAULT_COLOR_COUNT,
+  pixelStride = 1,
 ): string[] {
   const normalizedColorCount = Math.floor(requestedColorCount)
   if (
@@ -215,9 +239,10 @@ export function quantizeImagePixels(
     || pixelData.length % 4 !== 0
     || !Number.isFinite(requestedColorCount)
     || normalizedColorCount <= 0
+    || !Number.isFinite(pixelStride) || pixelStride < 1
   ) return []
 
-  const colors = collectOpaqueColors(pixelData)
+  const colors = collectOpaqueColors(pixelData, 4 * Math.floor(pixelStride))
   if (colors.length === 0) return []
 
   const colorCount = Math.min(normalizedColorCount, colors.length)
@@ -225,4 +250,9 @@ export function quantizeImagePixels(
   const palette = deduplicateCentroids(centroids, colors, colorCount)
 
   return sortByDominance(palette, colors).map(rgbToHex)
+}
+
+// Sample directly into the histogram instead of copying every third RGBA tuple.
+export function quantizeSampledPixels(pixels: Uint8ClampedArray): string[] {
+  return quantizeImagePixels(pixels, DEFAULT_COLOR_COUNT, DEFAULT_PIXEL_STRIDE)
 }
